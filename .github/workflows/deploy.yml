@@ -1,0 +1,83 @@
+name: Deploy Docker app
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build --tag plateforme-animateur-iso:latest .
+
+      - name: Deploy container
+        env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          ADMIN_NAME: ${{ vars.ADMIN_NAME || 'Leonce' }}
+          APP_BASE_URL: ${{ vars.APP_BASE_URL }}
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT || '465' }}
+          SMTP_FROM: ${{ vars.SMTP_FROM }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+        run: |
+          set -eu
+          : "${ADMIN_EMAIL:?Set the ADMIN_EMAIL repository secret}"
+          : "${ADMIN_PASSWORD:?Set the ADMIN_PASSWORD repository secret}"
+          : "${APP_BASE_URL:?Set the APP_BASE_URL repository variable}"
+          : "${SMTP_HOST:?Set the SMTP_HOST repository variable}"
+          : "${SMTP_FROM:?Set the SMTP_FROM repository variable}"
+          if { [ -n "$SMTP_USER" ] && [ -z "$SMTP_PASS" ]; } || { [ -z "$SMTP_USER" ] && [ -n "$SMTP_PASS" ]; }; then
+            echo "::error::Set both SMTP_USER and SMTP_PASS, or leave both empty."
+            exit 1
+          fi
+
+          docker volume create animateur-data >/dev/null
+          if docker container inspect plateforme-animateur >/dev/null 2>&1; then
+            docker container rm --force plateforme-animateur
+          fi
+
+          docker run --detach \
+            --name plateforme-animateur \
+            --restart unless-stopped \
+            --publish 3000:3000 \
+            --mount type=volume,source=animateur-data,target=/app/data \
+            --env ADMIN_EMAIL \
+            --env ADMIN_PASSWORD \
+            --env ADMIN_NAME \
+            --env APP_BASE_URL \
+            --env SMTP_HOST \
+            --env SMTP_PORT \
+            --env SMTP_FROM \
+            --env SMTP_USER \
+            --env SMTP_PASS \
+            plateforme-animateur-iso:latest
+
+      - name: Wait for healthy container
+        run: |
+          set -eu
+          for attempt in $(seq 1 40); do
+            health="$(docker container inspect --format='{{.State.Health.Status}}' plateforme-animateur 2>/dev/null || true)"
+            case "$health" in
+              healthy) exit 0 ;;
+              unhealthy)
+                docker container logs plateforme-animateur
+                exit 1
+                ;;
+            esac
+            sleep 2
+          done
+          docker container logs plateforme-animateur
+          echo "::error::The container did not become healthy within 80 seconds."
+          exit 1

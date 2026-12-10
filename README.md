@@ -64,6 +64,10 @@ docker run --detach --name plateforme-animateur --restart unless-stopped --env-f
 
 Le volume nommé conserve la base entre les redémarrages et les mises à jour de l'image. Le conteneur inclut un healthcheck HTTP; placez-le derrière un proxy HTTPS en production et fournissez les variables SMTP et `APP_BASE_URL` via la configuration secrète de l'hôte.
 
+### Déploiement GitHub Actions
+
+`.github/workflows/deploy.yml` construit puis déploie l'image après chaque push sur `main`, ou à la demande. Il nécessite un runner auto-hébergé Linux x64 avec Docker installé et accessible à l'utilisateur du runner. Dans les paramètres du dépôt GitHub, configurez les secrets `ADMIN_EMAIL` et `ADMIN_PASSWORD`; ajoutez les secrets `SMTP_USER` et `SMTP_PASS` ensemble si le serveur SMTP demande une authentification. Configurez les variables `APP_BASE_URL` (origine HTTPS publique), `SMTP_HOST` et `SMTP_FROM`; `SMTP_PORT` est facultatif (465 par défaut) et `ADMIN_NAME` est facultatif (Leonce par défaut). Le runner conserve les données dans le volume Docker `animateur-data` et expose l'application sur le port 3000. Le workflow ne publie pas l'image dans un registre.
+
 ## Migration et historique
 
 Au premier démarrage, `data/state.json` est importé dans SQLite sans supprimer le fichier source. Ensuite, SQLite est la source de vérité; les modifications ultérieures du JSON ne sont pas importées automatiquement.
