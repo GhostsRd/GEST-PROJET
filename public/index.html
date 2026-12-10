@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light" data-ui="cartoon">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plateforme Animateur — Node.js &amp; Tailwind CSS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ["selector", "[data-theme='dark']"],
+      theme: {
+        extend: {
+          colors: {
+            brand: "#4f46e5"
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body:not(.authenticated) > header,
+    body:not(.authenticated) > nav,
+    body:not(.authenticated) > section,
+    body:not(.authenticated) > main,
+    body:not(.authenticated) > #toastStack {
+      display: none !important;
+    }
+    body.authenticated #authScreen {
+      display: none;
+    }
+    .avatar-anim-group {
+      cursor: pointer;
+    }
+    @keyframes avatarWorkFocus {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+    @keyframes avatarWorkArms {
+      from { transform: rotate(-8deg); }
+      to { transform: rotate(9deg); }
+    }
+    @keyframes avatarBusyPulse {
+      0%, 100% { opacity: 0.45; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+    @keyframes avatarToolWork {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+    @keyframes stationActivity {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
+    }
+    .avatar-working-upper {
+      animation: avatarWorkFocus 2.8s ease-in-out var(--work-delay) infinite;
+      transform-box: fill-box;
+      transform-origin: center bottom;
+    }
+    .avatar-work-arm {
+      animation: avatarWorkArms 520ms ease-in-out var(--work-delay) infinite alternate;
+      transform-box: fill-box;
+      transform-origin: 50% 0%;
+    }
+    .avatar-work-arm-right {
+      animation-delay: calc(var(--work-delay) - 260ms);
+    }
+    .avatar-live-halo {
+      animation: avatarBusyPulse 1.8s ease-in-out var(--work-delay) infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .avatar-tool-motion {
+      animation: avatarToolWork 2.1s ease-in-out var(--work-delay) infinite;
+    }
+    .station-status-light {
+      animation: stationActivity 1.5s ease-in-out infinite;
+    }
+    @keyframes transferDash {
+      to { stroke-dashoffset: -28; }
+    }
+    .team-transfer-route {
+      stroke: #2563eb;
+      stroke-width: 7;
+      stroke-dasharray: 8 20;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 5px rgb(37 99 235 / 65%));
+      animation: transferDash 450ms linear infinite;
+    }
+    .member-progress-runner {
+      filter: drop-shadow(0 5px 5px rgb(15 23 42 / 35%));
+    }
+    #membersSceneSvg [data-workspace-station] {
+      transition: opacity 400ms ease, filter 400ms ease;
+    }
+    #membersSceneSvg[data-workspace-view="development"] #sceneDevelopmentStation,
+    #membersSceneSvg[data-workspace-view="development"] #sceneCodeBoardStation,
+    #membersSceneSvg[data-workspace-view="support"] #sceneSupportStation,
+    #membersSceneSvg[data-workspace-view="infrastructure"] #sceneInfrastructureStation,
+    #membersSceneSvg[data-workspace-view="infrastructure"] #sceneCodeBoardStation {
+      opacity: 1;
+      filter: drop-shadow(0 0 12px rgb(20 184 166 / 50%));
+    }
+    #membersSceneSvg[data-workspace-view="development"] #sceneSupportStation,
+    #membersSceneSvg[data-workspace-view="development"] #sceneInfrastructureStation,
+    #membersSceneSvg[data-workspace-view="support"] #sceneDevelopmentStation,
+    #membersSceneSvg[data-workspace-view="support"] #sceneCodeBoardStation,
+    #membersSceneSvg[data-workspace-view="support"] #sceneInfrastructureStation,
+    #membersSceneSvg[data-workspace-view="infrastructure"] #sceneDevelopmentStation,
+    #membersSceneSvg[data-workspace-view="infrastructure"] #sceneSupportStation {
+      opacity: 0.48;
+    }
+    #workspaceViewButtons [aria-pressed="true"] {
+      background: #0f766e;
+      border-color: #0f766e;
+      color: #fff;
+    }
+    @keyframes teamMarkerPulse {
+      0%, 100% { transform: scale(0.9); opacity: 0.2; }
+      50% { transform: scale(1.25); opacity: 0.55; }
+    }
+    .team-marker-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: teamMarkerPulse 2s ease-out infinite;
+    }
+    .avatar-anim-group:focus-visible {
+      filter: drop-shadow(0 0 5px #0f766e);
+    }
+    #membersSceneSvg {
+      transition: transform 500ms ease, filter 500ms ease;
+      transform-origin: 50% 55%;
+    }
+    #sceneCanvasPanel.scene-3d-mode #membersSceneSvg {
+      transform: perspective(1400px) rotateX(12deg) rotateY(-3deg) scale(0.94);
+      filter: drop-shadow(0 28px 20px rgb(15 23 42 / 25%));
+    }
+    #sceneCanvasPanel:fullscreen {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 24px;
+      border: 0;
+      border-radius: 0;
+      background: radial-gradient(ellipse at 50% 42%, #334155 0%, #0f172a 72%);
+    }
+    #sceneCanvasPanel:fullscreen #membersSceneSvg {
+      width: min(100%, 1500px);
+      max-height: calc(100vh - 100px);
+      margin: auto;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .avatar-working-upper,
+      .avatar-work-arm,
+      .avatar-live-halo,
+      .avatar-tool-motion,
+      .station-status-light,
+      .team-marker-pulse,
+      .team-transfer-route,
+      #membersSceneSvg [data-workspace-station],
+      #membersSceneSvg { animation: none; transition: none; }
+    }
+    [data-ui="cartoon"] .cartoon-box {
+      border-width: 2px;
+    }
+    body.tv-mode nav,
+    body.tv-mode [data-section]:not(.tv-focus) {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
+
+  <div id="authScreen" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/90 p-4" role="dialog" aria-modal="true" aria-label="Authentification"></div>
+
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-3 px-5 py-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center text-sm">
+        TV
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-extrabold leading-tight">Espace Animateur &amp; Scène Iso</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          Heure live : <strong id="clockDisplay" class="text-indigo-600 dark:text-indigo-400">--:--</strong> • Node.js + Tailwind • Heures précises &amp; Rappels
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" id="themeToggleBtn" class="cartoon-box px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">
+        🌙 Thème : Clair
+      </button>
+      <button type="button" id="uiModeToggleBtn" class="cartoon-box px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">
+        🎨 Style : Dessin animé
+      </button>
+      <button type="button" id="voiceToggleBtn" class="cartoon-box px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">
+        🔊 Voix FR : ON
+      </button>
+      <button type="button" id="tvToggleBtn" class="cartoon-box px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">
+        📺 Mode TV
+      </button>
+      <button type="button" id="resetStartBtn" class="cartoon-box px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">
+        ↺ Revoir comme au départ
+      </button>
+      <div id="userSessionControls" class="flex items-center gap-2"></div>
+    </div>
+  </header>
+
+  <!-- Sub Navigation -->
+  <nav class="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5 bg-slate-200/70 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800">
+    <div class="flex flex-wrap gap-2">
+      <button type="button" data-nav="scene" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white">
+        🎬 Scène &amp; Tâches
+      </button>
+      <button type="button" data-nav="users" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+        👥 Utilisateurs &amp; Tables
+      </button>
+      <button type="button" data-nav="week" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+        📅 Semaine (Lun–Dim)
+      </button>
+      <button type="button" data-nav="history" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+        🕒 Historique
+      </button>
+      <button type="button" data-nav="account" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+        👤 Mon compte
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
+        Tâches :
+        <select id="taskScopeFilter" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+          <option value="all">Toutes les équipes</option>
+          <option value="mine">Mes tâches</option>
+        </select>
+      </label>
+      <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
+        Équipe affichée :
+        <select id="activeUserSelect" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700"></select>
+      </label>
+    </div>
+  </nav>
+
+  <!-- Live Reminder Banner -->
+  <section class="mx-5 mt-4 px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <span id="liveBadge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+        RAPPEL LIVE
+      </span>
+      <strong id="liveText" class="text-sm">Prêt — les tâches avec heure précise déclenchent un rappel automatique.</strong>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" id="nextTurnBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">
+        ⏭ Tour suivant
+      </button>
+      <button type="button" id="lunchBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">
+        🍽️ Pause 12:00
+      </button>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main class="max-w-[1680px] mx-auto px-5 py-4 pb-12">
+
+    <!-- PAGE 1 : SCENE ISOMETRIQUE + TACHES DU MEMBRE -->
+    <section data-section="scene" class="tv-focus">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-9 cartoon-box bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-bold">Bureau IT collaboratif</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Chacun travaille à son poste. Une tâche terminée fait avancer son responsable et l'équipe.</p>
+            </div>
+            <button type="button" id="nextTurnBtn2" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">
+              ⏭ Annoncer tour
+            </button>
+          </div>
+
+          <div id="sceneCanvasPanel" class="bg-slate-100 dark:bg-slate-950 rounded-2xl p-3 border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs text-slate-500 dark:text-slate-400">Espace de travail en direct</span>
+              <div class="flex flex-wrap justify-end gap-1.5">
+                <button type="button" id="scene3dToggleBtn" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700" aria-pressed="false">
+                  ◇ Perspective 3D
+                </button>
+                <button type="button" id="sceneFullscreenBtn" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+                  ⛶ Grand écran
+                </button>
+                <button type="button" id="resetSceneViewBtn" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+                  Recentrer
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 p-2 mb-2">
+              <div id="workspaceViewButtons" class="flex flex-wrap gap-1.5" role="group" aria-label="Choisir un espace de travail">
+                <button type="button" data-workspace-view="development" aria-pressed="true" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700">💻 Développement</button>
+                <button type="button" data-workspace-view="support" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700">🎧 Support</button>
+                <button type="button" data-workspace-view="infrastructure" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700">🖧 Infrastructure</button>
+              </div>
+              <p id="workspaceViewDescription" class="m-0 text-xs text-slate-600 dark:text-slate-300" aria-live="polite">Poste de développement et tableau de code mis en avant.</p>
+            </div>
+            <svg id="membersSceneSvg" data-workspace-view="development" role="group" aria-label="Bureau IT collaboratif en illustration isométrique" class="w-full h-auto block rounded-xl cursor-grab active:cursor-grabbing" style="touch-action: none" viewBox="0 0 920 760" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="sceneBackground" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#f8fafc" />
+                  <stop offset="55%" stop-color="#e2e8f0" />
+                  <stop offset="100%" stop-color="#dbeafe" />
+                </linearGradient>
+                <linearGradient id="sceneFloor" x1="0" y1="0" x2="0.8" y2="1">
+                  <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.8" />
+                  <stop offset="100%" stop-color="#94a3b8" stop-opacity="0.42" />
+                </linearGradient>
+                <linearGradient id="teamSteps" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#99f6e4" />
+                  <stop offset="100%" stop-color="#0f766e" />
+                </linearGradient>
+                <clipPath id="memberAvatarClip" clipPathUnits="userSpaceOnUse">
+                  <circle cx="0" cy="-25" r="11" />
+                </clipPath>
+                <marker id="teamRouteArrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+                  <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                </marker>
+                <pattern id="sceneGrid" width="36" height="36" patternUnits="userSpaceOnUse">
+                  <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#64748b" stroke-opacity="0.12" stroke-width="1" />
+                </pattern>
+              </defs>
+                      <rect width="920" height="760" rx="24" fill="url(#sceneBackground)" />
+                      <rect width="920" height="760" rx="24" fill="url(#sceneGrid)" />
+                      <ellipse cx="470" cy="574" rx="430" ry="145" fill="#475569" opacity="0.12" />
+                      <polygon points="34,520 460,290 886,520 460,735" fill="url(#sceneFloor)" stroke="#64748b" stroke-opacity="0.24" stroke-width="2" />
+                      <path d="M65 520 460 307 855 520M104 560 460 368 816 560M150 600 460 430 770 600M205 640 460 492 715 640" fill="none" stroke="#64748b" stroke-opacity="0.16" stroke-width="2" />
+              <ellipse cx="650" cy="380" rx="210" ry="112" fill="#0f766e" opacity="0.08" stroke="#0f766e" stroke-opacity="0.2" stroke-width="2" />
+              <path d="M458 349 540 305M750 320 815 284M477 420 532 447" fill="none" stroke="#0f766e" stroke-opacity="0.25" stroke-width="2" stroke-dasharray="4 7" />
+              <circle cx="458" cy="349" r="5" fill="#0f766e" />
+              <circle cx="815" cy="284" r="5" fill="#0f766e" />
+              <g id="sceneOfficeDetails" pointer-events="none">
+                <polygon points="54,171 191,132 191,221 54,260" fill="#dbeafe" stroke="#64748b" stroke-width="4" />
+                <path d="M122 151V240M60 215 187 179" stroke="#ffffff" stroke-width="5" />
+                <path d="M70 248 178 217" stroke="#94a3b8" stroke-width="4" />
+                <polygon points="251,362 322,323 393,362 322,401" fill="#eef2ff" stroke="#a5b4fc" stroke-width="2" />
+                <polygon points="265,346 322,315 378,346 321,378" fill="#475569" stroke="#1e293b" stroke-width="2" />
+                <path d="M275 346 321 371 367 346" fill="none" stroke="#94a3b8" stroke-width="2" />
+                <polygon points="308,333 330,321 352,333 330,345" fill="#0f172a" />
+                <polygon points="310,332 330,321 350,332 330,343" fill="#0ea5e9" />
+                <path d="M313 330 321 326M325 326 331 323M330 336 341 330" stroke="#a5f3fc" stroke-width="1.5" stroke-linecap="round" />
+                <path d="M322 345V359M313 359H331" stroke="#475569" stroke-width="3" stroke-linecap="round" />
+                <ellipse cx="385" cy="405" rx="17" ry="8" fill="#64748b" opacity="0.5" />
+                <path d="M385 402V383M385 392 373 379M385 391 397 376M385 386 385 370" stroke="#15803d" stroke-width="4" stroke-linecap="round" />
+                <polygon points="370,404 385,396 400,404 385,412" fill="#c2410c" stroke="#7c2d12" stroke-width="1" />
+                <polygon points="731,359 804,319 877,359 804,399" fill="#fefce8" stroke="#facc15" stroke-width="2" />
+                <polygon points="743,341 804,307 865,341 804,375" fill="#64748b" stroke="#334155" stroke-width="2" />
+                <path d="M752 341 804 370 856 341M804 375V389M787 389H821" fill="none" stroke="#475569" stroke-width="3" />
+                <polygon points="786,330 804,320 822,330 804,340" fill="#0f172a" />
+                <polygon points="788,330 804,321 820,330 804,339" fill="#334155" />
+                <path d="M792 331 798 328M801 327 808 324M805 334 815 329" stroke="#2dd4bf" stroke-width="1.5" stroke-linecap="round" />
+              </g>
+              <g id="sceneInfrastructureStation" data-workspace-station aria-label="Baie de serveurs isométrique">
+                <polygon points="390,333 430,311 430,407 390,429" fill="#334155" stroke="#0f172a" stroke-width="2" />
+                <polygon points="430,311 468,333 468,429 430,407" fill="#1e293b" stroke="#0f172a" stroke-width="2" />
+                <polygon points="390,333 430,355 468,333 430,311" fill="#64748b" stroke="#0f172a" stroke-width="2" />
+                <path d="M399 348 421 360M399 366 421 378M399 384 421 396" stroke="#94a3b8" stroke-width="3" />
+                <circle class="station-status-light" cx="438" cy="352" r="3" fill="#2dd4bf" />
+                <circle class="station-status-light" cx="448" cy="358" r="3" fill="#38bdf8" style="animation-delay:-.4s" />
+                <circle class="station-status-light" cx="438" cy="372" r="3" fill="#2dd4bf" style="animation-delay:-.8s" />
+                <circle class="station-status-light" cx="448" cy="378" r="3" fill="#38bdf8" style="animation-delay:-.2s" />
+                <circle class="station-status-light" cx="438" cy="392" r="3" fill="#2dd4bf" style="animation-delay:-.6s" />
+                <circle class="station-status-light" cx="448" cy="398" r="3" fill="#38bdf8" style="animation-delay:-1s" />
+              </g>
+              <ellipse cx="650" cy="378" rx="145" ry="67" fill="#64748b" opacity="0.14" />
+              <polygon points="505,346 650,268 795,346 650,424" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" />
+              <path d="M545 370 650 314 755 370M577 388 650 349 723 388" fill="none" stroke="#0f766e" stroke-opacity="0.25" stroke-width="2" />
+              <g id="sceneDevelopmentStation" data-workspace-station aria-label="Poste informatique partagé">
+                <polygon points="590,305 648,273 708,306 650,339" fill="#334155" stroke="#0f172a" stroke-width="2" />
+                <polygon points="597,305 648,278 701,307 650,334" fill="#0f172a" stroke="#64748b" stroke-width="1.5" />
+                <path d="M609 305 625 296M632 293 647 285M653 309 675 297M635 317 650 309" fill="none" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round" />
+                <path d="M620 320 650 337 680 320 650 303" fill="none" stroke="#38bdf8" stroke-opacity="0.75" stroke-width="2" />
+                <path d="M650 338V354M637 354H663" fill="none" stroke="#475569" stroke-width="5" stroke-linecap="round" />
+                <polygon points="617,363 650,345 683,363 650,381" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" />
+                <path d="M628 363 650 351M640 370 661 358M652 376 672 365" fill="none" stroke="#64748b" stroke-opacity="0.7" stroke-width="1.5" />
+              </g>
+              <g id="sceneCodeBoardStation" data-workspace-station aria-label="Tableau de code partagé">
+                <rect x="751" y="185" width="112" height="70" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+                <rect x="760" y="195" width="94" height="49" rx="4" fill="#0f172a" />
+                <circle class="station-status-light" cx="770" cy="202" r="2" fill="#f87171" />
+                <circle class="station-status-light" cx="777" cy="202" r="2" fill="#fbbf24" style="animation-delay:-.5s" />
+                <circle class="station-status-light" cx="784" cy="202" r="2" fill="#34d399" style="animation-delay:-1s" />
+                <path d="M769 214H802M769 222H830M769 230H814M769 238H795" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" opacity="0.9" />
+                <path d="M807 255V266M791 266H823" stroke="#64748b" stroke-width="4" stroke-linecap="round" />
+              </g>
+              <g id="sceneSupportStation" data-workspace-station aria-label="Ordinateur portable">
+                <polygon points="495,433 524,417 552,433 523,450" fill="#334155" stroke="#0f172a" stroke-width="1.5" />
+                <polygon points="500,432 524,419 547,433 523,446" fill="#0f172a" />
+                <path d="M507 432 520 425M525 438 539 430" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" />
+                <polygon points="490,447 523,429 558,448 524,466" fill="#94a3b8" stroke="#475569" stroke-width="1.5" />
+                <path d="M501 447 524 435M515 454 539 441" stroke="#e2e8f0" stroke-width="1.5" />
+                <path d="M514 408v-4a10 10 0 0 1 20 0v4M514 407v7h4v-8h-4M530 406v8h4v-7h-4M534 414q0 5-7 5" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
+              <g id="svgTeamRouteLayer" aria-label="Parcours collectif du départ à l'arrivée" pointer-events="none">
+                <path d="M 188 510 C 275 470, 320 540, 410 508 S 535 466, 610 496 S 730 540, 814 505" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" opacity="0.82" />
+                <path id="teamWorkRoute" d="M 188 510 C 275 470, 320 540, 410 508 S 535 466, 610 496 S 730 540, 814 505" fill="none" stroke="#0f766e" stroke-width="4" stroke-linecap="round" stroke-dasharray="3 11" marker-end="url(#teamRouteArrow)" opacity="0.92" />
+                <g transform="translate(188 510)">
+                  <circle r="12" fill="#f97316" stroke="#ffffff" stroke-width="3" />
+                  <text y="4" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="900">D</text>
+                  <rect x="-34" y="-76" width="68" height="18" rx="8" fill="#fff7ed" stroke="#f97316" />
+                  <text y="-63" text-anchor="middle" fill="#9a3412" font-size="8" font-weight="900">DÉPART</text>
+                </g>
+                <g transform="translate(340 508)">
+                  <circle r="10" fill="#0f766e" stroke="#ffffff" stroke-width="3" />
+                  <text y="3.5" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="900">1</text>
+                </g>
+                <g transform="translate(520 488)">
+                  <circle r="10" fill="#0f766e" stroke="#ffffff" stroke-width="3" />
+                  <text y="3.5" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="900">2</text>
+                </g>
+                <g transform="translate(700 525)">
+                  <circle r="10" fill="#0f766e" stroke="#ffffff" stroke-width="3" />
+                  <text y="3.5" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="900">3</text>
+                </g>
+                <g transform="translate(814 505)">
+                  <circle r="12" fill="#4f46e5" stroke="#ffffff" stroke-width="3" />
+                  <path d="M -5 0 L -1 4 L 6 -4" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <rect x="-38" y="-66" width="76" height="18" rx="8" fill="#eef2ff" stroke="#818cf8" />
+                  <text y="-53" text-anchor="middle" fill="#3730a3" font-size="8" font-weight="900">ARRIVÉE</text>
+                </g>
+              </g>
+              <g id="svgTeamProgressLayer"></g>
+              <g id="svgMembersLayer"></g>
+              <g id="svgTransferLayer" aria-live="polite" aria-label="Transfert des fichiers de l'équipe" pointer-events="none"></g>
+            </svg>
+          </div>
+
+          <div id="memberTokensBar" class="flex flex-wrap gap-2 mt-3"></div>
+          <div id="teamProgressSummary" class="mt-4"></div>
+        </div>
+
+        <div class="lg:col-span-3 cartoon-box bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-start justify-between gap-2 pb-3 mb-3 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                TABLE &amp; HEURES PRÉCISES
+              </span>
+              <h2 id="focusedName" class="text-lg font-extrabold mt-1">—</h2>
+              <p id="focusedSub" class="text-xs text-slate-500 dark:text-slate-400">—</p>
+            </div>
+            <span id="focusedCount" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+              0 tâche
+            </span>
+          </div>
+
+          <form id="inlineTaskForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-3">
+            <input type="text" id="inlineTaskTitle" placeholder="Nouvelle tâche..." required class="sm:col-span-5 px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+            <select id="inlineTaskDay" class="sm:col-span-2 px-2 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+              <option value="Lun">Lun</option>
+              <option value="Mar">Mar</option>
+              <option value="Mer">Mer</option>
+              <option value="Jeu">Jeu</option>
+              <option value="Ven">Ven</option>
+              <option value="Sam">Sam</option>
+              <option value="Dim">Dim</option>
+            </select>
+            <input type="time" id="inlineTaskTime" class="sm:col-span-3 px-2 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+            <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">
+              + OK
+            </button>
+          </form>
+
+          <div id="focusedTasksContainer" class="flex flex-col gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2 : UTILISATEURS & TABLES -->
+    <section data-section="users" class="hidden cartoon-box bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <h2 class="text-base font-bold">Utilisateurs &amp; Tables dédiées</h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Ajoutez un utilisateur et choisissez son poste fixe dans le bureau IT. Il reste à cet espace jusqu'à une nouvelle affectation.</p>
+
+      <form id="createUserForm" class="grid grid-cols-1 sm:grid-cols-6 gap-3 mb-5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nom de l'utilisateur *</label>
+          <input type="text" id="uName" placeholder="Ex: Camille" required class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Équipe *</label>
+          <input type="text" id="uTeam" placeholder="Ex: Équipe Design" required class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Poste fixe IT *</label>
+          <select id="uWorkspaceStation" required class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+            <option value="support">Support</option>
+            <option value="development" selected>Développement</option>
+            <option value="infrastructure">Infrastructure</option>
+            <option value="management">Pilotage</option>
+            <option value="trainee">Formation</option>
+          </select>
+          <span class="text-[10px] text-slate-500">Proposé depuis l'équipe, modifiable.</span>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nom de la table *</label>
+          <input type="text" id="uTableName" placeholder="Ex: Table Camille" required class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Icône (facultatif)</label>
+          <input type="text" id="uIcon" maxlength="8" placeholder="🙂 ou initiales" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Image (facultatif)</label>
+          <input type="file" id="uAvatarImage" accept="image/png,image/jpeg,image/webp,image/gif" class="w-full text-xs text-slate-500 file:mr-2 file:rounded-lg file:border-0 file:bg-indigo-100 file:px-2 file:py-1 file:text-xs dark:file:bg-indigo-950 dark:file:text-indigo-200" />
+        </div>
+        <div class="flex items-end">
+          <button type="submit" class="w-full px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">
+            + Ajouter utilisateur &amp; table
+          </button>
+        </div>
+      </form>
+
+      <div id="adminAccountsPanel" class="hidden mb-5 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 dark:border-indigo-900 dark:bg-indigo-950/30">
+        <h3 class="mb-1 text-sm font-extrabold">Comptes et invitations</h3>
+        <p class="mb-3 text-xs text-slate-600 dark:text-slate-400">Associez un compte à un membre existant. L'invitation est envoyée par e-mail ou affichée en développement local.</p>
+        <form id="inviteUserForm" class="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-4">
+          <input name="displayName" type="text" maxlength="120" placeholder="Nom affiché" required class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900" />
+          <input name="email" type="email" placeholder="Adresse e-mail" required class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900" />
+          <select id="inviteMemberId" name="memberId" required class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"></select>
+          <button type="submit" class="rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Créer / inviter</button>
+        </form>
+        <div id="inviteFeedback" class="mb-3 hidden break-all rounded-xl bg-white p-3 text-xs dark:bg-slate-900"></div>
+        <div id="adminAccountsList" class="grid gap-2"></div>
+      </div>
+
+      <div id="allUsersList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- PAGE 3 : SEMAINE (LUN - DIM) -->
+    <section data-section="week" class="hidden cartoon-box bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <h2 class="text-base font-bold">Projets &amp; Tâches de la semaine avec heures précises</h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Les tâches se répètent chaque semaine le jour choisi. Définissez une heure précise (HH:MM) pour un rappel automatique. Les tâches d'autres membres restent visibles en lecture seule; utilisez « Mes tâches » pour filtrer.</p>
+
+      <div id="weekDayFilter" class="flex flex-wrap gap-1.5 mb-4"></div>
+
+      <div class="p-3 mb-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-calendar-view="week" class="calendar-view-btn px-3 py-1.5 rounded-xl text-xs font-bold border">Semaine</button>
+          <button type="button" data-calendar-view="month" class="calendar-view-btn px-3 py-1.5 rounded-xl text-xs font-bold border">Mois</button>
+          <button type="button" id="calendarPreviousBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" aria-label="Période précédente">←</button>
+          <button type="button" id="calendarTodayBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">Aujourd'hui</button>
+          <button type="button" id="calendarNextBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" aria-label="Période suivante">→</button>
+        </div>
+        <strong id="calendarPeriod" class="text-sm"></strong>
+        <label class="flex items-center gap-2 text-xs font-semibold">
+          Utilisateur
+          <select id="calendarMemberFilter" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+            <option value="all">Tous</option>
+          </select>
+        </label>
+      </div>
+      <div id="taskCalendar" class="grid grid-cols-7 gap-1.5"></div>
+      </div>
+
+      <form id="createWeekTaskForm" class="grid grid-cols-1 sm:grid-cols-6 gap-3 mb-5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Projet</label>
+          <input type="text" id="wProject" value="Projet Principal" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Tâche *</label>
+          <input type="text" id="wTitle" placeholder="Ex: Revue design" required class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Membres affectés</label>
+          <select id="wMember" multiple size="3" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700"></select>
+          <p class="mt-1 text-[10px] text-slate-500">Ctrl (ou Cmd) + clic pour sélectionner plusieurs membres.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Jour</label>
+          <select id="wDay" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+            <option value="Lun">Lun</option>
+            <option value="Mar">Mar</option>
+            <option value="Mer">Mer</option>
+            <option value="Jeu">Jeu</option>
+            <option value="Ven">Ven</option>
+            <option value="Sam">Sam</option>
+            <option value="Dim">Dim</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Heure précise</label>
+          <input type="time" id="wTime" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+        </div>
+        <div class="flex items-end">
+          <button type="submit" class="w-full px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">
+            + Ajouter
+          </button>
+        </div>
+      </form>
+
+      <div id="weekTasksList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- PAGE 4 : HISTORIQUE -->
+    <section data-section="history" class="hidden cartoon-box bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-base font-bold">Historique des rappels, statuts &amp; restauration</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Journal des rappels, annonces et changements de statut des tâches.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+        <a id="exportAllHistory" href="/api/history/export.csv" class="rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white">Exporter tout (CSV)</a>
+        <button type="button" id="clearHistBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">
+          Vider
+        </button>
+        </div>
+      </div>
+      <div class="mb-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
+        <div class="mb-3 flex flex-wrap items-end gap-2">
+          <label class="grid gap-1 text-xs font-semibold">Bilan mensuel
+            <input id="reportMonth" type="month" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900" />
+          </label>
+          <button type="button" id="loadMonthlyReportBtn" class="rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Analyser</button>
+          <a id="exportMonthlyHistory" href="/api/history/export.csv" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold dark:border-slate-700 dark:bg-slate-900">Exporter ce mois (CSV)</a>
+        </div>
+        <div id="monthlySummary" class="grid gap-2" aria-live="polite"></div>
+      </div>
+      <div id="historyEntries" class="flex flex-col gap-2"></div>
+    </section>
+
+    <section data-section="account" class="hidden cartoon-box bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <h2 class="text-base font-bold">Mon compte et mon historique personnel</h2>
+      <p class="mb-4 text-xs text-slate-500 dark:text-slate-400">Modifiez votre profil et consultez vos changements de profil et l'historique des tâches auxquelles vous participez.</p>
+      <form id="accountProfileForm" class="mb-6 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
+        <label class="grid gap-1 text-xs font-semibold">Nom affiché
+          <input name="displayName" maxlength="120" required class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
+        </label>
+        <label class="grid gap-1 text-xs font-semibold">Adresse e-mail (non modifiable)
+          <input name="email" type="email" readonly class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 opacity-70 dark:border-slate-700 dark:bg-slate-800" />
+        </label>
+        <label class="grid gap-1 text-xs font-semibold">Nom du profil membre
+          <input name="name" maxlength="120" required class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
+        </label>
+        <label class="grid gap-1 text-xs font-semibold">Équipe / fonction
+          <input name="team" maxlength="160" class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
+        </label>
+        <label class="grid gap-1 text-xs font-semibold">Poste fixe dans le bureau IT
+          <select name="workspaceStation" class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
+            <option value="support">Support</option>
+            <option value="development">Développement</option>
+            <option value="infrastructure">Infrastructure</option>
+            <option value="management">Pilotage</option>
+            <option value="trainee">Formation</option>
+          </select>
+        </label>
+        <p class="sm:col-span-2 -mt-2 text-[11px] text-slate-500 dark:text-slate-400">Le poste est proposé depuis votre fonction et fixe l'emplacement de votre avatar. Changez votre fonction ou choisissez un autre poste pour le déplacer.</p>
+        <label class="grid gap-1 text-xs font-semibold">Nom de l'espace / table
+          <input name="tableName" maxlength="120" class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
+        </label>
+        <label class="grid gap-1 text-xs font-semibold">Icône ou initiales
+          <input name="icon" maxlength="8" class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
+        </label>
+        <label class="grid gap-1 text-xs font-semibold">Activité et équipement de l'avatar
+          <select name="avatarActivity" class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
+            <option value="tablet">📱 Consulte une tablette</option>
+            <option value="keys">🔑 Porte un trousseau de clés</option>
+            <option value="wrench">🔧 Répare avec une clé</option>
+            <option value="headset">🎧 Assure le support avec un casque</option>
+            <option value="computer">💻 Travaille sur un ordinateur</option>
+            <option value="none">🚶 Marche sans équipement</option>
+          </select>
+        </label>
+        <p class="sm:col-span-2 -mt-2 text-[11px] text-slate-500 dark:text-slate-400">L'accessoire choisi apparaît près de l'avatar sur la scène après l'enregistrement.</p>
+        <label class="grid gap-1 text-xs font-semibold sm:col-span-2">Image d'avatar
+          <input name="avatarImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="text-xs" />
+        </label>
+        <label class="flex items-center gap-2 text-xs font-semibold sm:col-span-2">
+          <input name="removeAvatarImage" type="checkbox" />
+          Retirer l'image actuelle
+        </label>
+        <label class="grid gap-1 text-xs font-semibold">Mot de passe actuel (pour le changer)
+          <input name="currentPassword" type="password" autocomplete="current-password" class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
+        </label>
+        <label class="grid gap-1 text-xs font-semibold">Nouveau mot de passe (12 caractères minimum)
+          <input name="newPassword" type="password" minlength="12" maxlength="256" autocomplete="new-password" class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
+        </label>
+        <button type="submit" class="justify-self-start rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white">Enregistrer mon profil</button>
+      </form>
+      <h3 class="mb-2 text-sm font-bold">Activité personnelle</h3>
+      <div id="accountHistoryEntries" class="flex flex-col gap-2" aria-live="polite"></div>
+    </section>
+
+  </main>
+
+  <div id="toastStack" class="fixed right-4 bottom-4 z-50 flex flex-col gap-2"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "plateforme-animateur-iso",
+  "version": "1.0.0",
+  "description": "Application Node.js + Express + Tailwind CSS avec scène isométrique, tables dynamiques par utilisateur et rappels par heure précise.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "dev": "node --env-file-if-exists=.env server.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "express": "^4.21.1"
+  }
+}
