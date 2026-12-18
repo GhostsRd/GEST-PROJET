@@ -18,6 +18,49 @@
     };
   </script>
   <style>
+    :root {
+      --app-motion-fast: 160ms;
+      --app-motion-normal: 240ms;
+      --app-focus-ring: #6366f1;
+    }
+    :focus-visible {
+      outline: 3px solid var(--app-focus-ring);
+      outline-offset: 2px;
+    }
+    button,
+    a,
+    input,
+    select,
+    textarea {
+      transition: border-color var(--app-motion-fast) ease, box-shadow var(--app-motion-fast) ease, background-color var(--app-motion-fast) ease;
+    }
+    button:not(:disabled) {
+      touch-action: manipulation;
+    }
+    .nav-btn {
+      display: flex;
+      min-height: 2.75rem;
+      align-items: center;
+      gap: 0.625rem;
+      transition: color var(--app-motion-fast) ease, background-color var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease, transform var(--app-motion-fast) ease;
+    }
+    .nav-btn:hover {
+      transform: translateY(-1px);
+    }
+    @keyframes appViewEnter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .app-view-enter {
+      animation: appViewEnter 240ms cubic-bezier(.2,.8,.2,1) both;
+    }
+    @keyframes reminderToastEnter {
+      from { opacity: 0; transform: translateX(12px) scale(.98); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    .reminder-toast-enter {
+      animation: reminderToastEnter 220ms ease-out both;
+    }
     body:not(.authenticated) > header,
     body:not(.authenticated) > nav,
     body:not(.authenticated) > section,
@@ -31,6 +74,13 @@
     .avatar-anim-group {
       cursor: pointer;
     }
+    .avatar-offline {
+      opacity: 0.4;
+      filter: grayscale(1);
+    }
+    .avatar-online {
+      filter: drop-shadow(0 0 3px rgb(34 197 94 / 55%));
+    }
     @keyframes avatarWorkFocus {
       0%, 100% { transform: translateY(0); }
       50% { transform: translateY(-2px); }
@@ -42,6 +92,10 @@
     @keyframes avatarBusyPulse {
       0%, 100% { opacity: 0.45; transform: scale(0.85); }
       50% { opacity: 1; transform: scale(1.25); }
+    }
+    @keyframes avatarReminderPulse {
+      0% { opacity: 0.95; transform: scale(0.72); }
+      100% { opacity: 0; transform: scale(1.7); }
     }
     @keyframes avatarToolWork {
       0%, 100% { transform: translateY(0); }
@@ -69,6 +123,11 @@
       transform-box: fill-box;
       transform-origin: center;
     }
+    .avatar-reminder-ring {
+      animation: avatarReminderPulse 900ms ease-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
     .avatar-tool-motion {
       animation: avatarToolWork 2.1s ease-in-out var(--work-delay) infinite;
     }
@@ -85,6 +144,527 @@
       stroke-linecap: round;
       filter: drop-shadow(0 0 5px rgb(37 99 235 / 65%));
       animation: transferDash 450ms linear infinite;
+    }
+    @keyframes calendarTaskArrived {
+      0% { scale: 1; }
+      35% { scale: 1.08; box-shadow: 0 0 0 3px rgb(79 70 229 / 28%); }
+      100% { scale: 1; }
+    }
+    .calendar-task-arrived {
+      animation: calendarTaskArrived 650ms cubic-bezier(.2,.8,.2,1);
+      position: relative;
+      z-index: 1;
+    }
+    @keyframes calendarTaskSpotlight {
+      0%, 100% { transform: scale(1.02); box-shadow: 0 0 0 2px rgb(79 70 229 / 28%); }
+      50% { transform: scale(1.07); box-shadow: 0 0 0 4px rgb(79 70 229 / 38%); }
+    }
+    .calendar-task-spotlight {
+      position: relative;
+      z-index: 5;
+      animation: calendarTaskSpotlight 800ms ease-in-out infinite;
+    }
+    @keyframes calendarInfoEnter {
+      from { opacity: 0; transform: translateY(5px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .calendar-info-card {
+      animation: calendarInfoEnter 260ms ease-out both;
+    }
+    #chatWorkspace {
+      --chat-canvas: #f1f5f9;
+      --chat-canvas-glow: rgb(99 102 241 / 12%);
+      --chat-incoming: #fff;
+      --chat-outgoing: linear-gradient(135deg, #4f46e5, #6366f1);
+      --chat-text: #0f172a;
+      --chat-border: rgb(148 163 184 / 34%);
+      --chat-accent: #4f46e5;
+    }
+    #chatWorkspace[data-chat-theme="ocean"] {
+      --chat-canvas: #e8f5fb;
+      --chat-canvas-glow: rgb(14 165 233 / 16%);
+      --chat-outgoing: linear-gradient(135deg, #0369a1, #0891b2);
+      --chat-accent: #0284c7;
+    }
+    #chatWorkspace[data-chat-theme="lavender"] {
+      --chat-canvas: #f4efff;
+      --chat-canvas-glow: rgb(168 85 247 / 15%);
+      --chat-outgoing: linear-gradient(135deg, #7c3aed, #a855f7);
+      --chat-accent: #7c3aed;
+    }
+    #chatWorkspace[data-chat-theme="forest"] {
+      --chat-canvas: #edf7f0;
+      --chat-canvas-glow: rgb(16 185 129 / 14%);
+      --chat-outgoing: linear-gradient(135deg, #047857, #10b981);
+      --chat-accent: #059669;
+    }
+    #chatWorkspace[data-chat-theme="midnight"] {
+      --chat-canvas: #e8eaf5;
+      --chat-canvas-glow: rgb(51 65 85 / 18%);
+      --chat-outgoing: linear-gradient(135deg, #334155, #475569);
+      --chat-accent: #475569;
+    }
+    html[data-theme="dark"] #chatWorkspace {
+      --chat-canvas: #0b1220;
+      --chat-canvas-glow: rgb(99 102 241 / 13%);
+      --chat-incoming: #1e293b;
+      --chat-text: #e2e8f0;
+      --chat-border: rgb(71 85 105 / 72%);
+    }
+    html[data-theme="dark"] #chatWorkspace[data-chat-theme="ocean"] {
+      --chat-canvas: #071923;
+      --chat-canvas-glow: rgb(8 145 178 / 18%);
+      --chat-outgoing: linear-gradient(135deg, #075985, #0e7490);
+    }
+    html[data-theme="dark"] #chatWorkspace[data-chat-theme="lavender"] {
+      --chat-canvas: #171126;
+      --chat-canvas-glow: rgb(168 85 247 / 17%);
+      --chat-outgoing: linear-gradient(135deg, #6d28d9, #7e22ce);
+    }
+    html[data-theme="dark"] #chatWorkspace[data-chat-theme="forest"] {
+      --chat-canvas: #0b1c17;
+      --chat-canvas-glow: rgb(16 185 129 / 16%);
+      --chat-outgoing: linear-gradient(135deg, #047857, #059669);
+    }
+    html[data-theme="dark"] #chatWorkspace[data-chat-theme="midnight"] {
+      --chat-canvas: #080d18;
+      --chat-canvas-glow: rgb(100 116 139 / 18%);
+      --chat-outgoing: linear-gradient(135deg, #334155, #475569);
+    }
+    #chatMessages {
+      position: relative;
+      background-color: var(--chat-canvas);
+      background-image: radial-gradient(ellipse at 12% 0%, var(--chat-canvas-glow), transparent 52%);
+      transition: background-color 240ms ease, color 240ms ease;
+    }
+    .chat-scroll-area {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      overscroll-behavior: contain;
+    }
+    .chat-scroll-area::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+    .chat-message-bubble {
+      position: relative;
+      color: var(--chat-text);
+      background: var(--chat-incoming);
+      border-color: var(--chat-border);
+      box-shadow: 0 5px 16px rgb(15 23 42 / 5%);
+      animation: chatMessageEnter 220ms ease-out both;
+    }
+    .chat-message-bubble[data-own="true"] {
+      color: #fff;
+      background: var(--chat-outgoing);
+      border-color: transparent;
+    }
+    .chat-message-meta { color: #64748b; }
+    .chat-message-bubble[data-own="true"] .chat-message-meta { color: rgb(255 255 255 / 78%); }
+    .chat-message-menu { position: relative; flex: 0 0 auto; }
+    .chat-message-menu > summary {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border-radius: 9px;
+      color: currentColor;
+      cursor: pointer;
+      list-style: none;
+      opacity: 0.72;
+      transition: background-color 150ms ease, opacity 150ms ease;
+    }
+    .chat-message-menu > summary::-webkit-details-marker { display: none; }
+    .chat-message-menu > summary:hover,
+    .chat-message-menu[open] > summary { background: rgb(148 163 184 / 20%); opacity: 1; }
+    .chat-message-menu-panel {
+      position: absolute;
+      z-index: 20;
+      top: 34px;
+      right: 0;
+      display: grid;
+      min-width: 150px;
+      gap: 3px;
+      padding: 5px;
+      border: 1px solid var(--chat-border);
+      border-radius: 12px;
+      background: var(--chat-incoming);
+      color: var(--chat-text);
+      box-shadow: 0 12px 30px rgb(15 23 42 / 18%);
+    }
+    .chat-message-menu-panel button {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 9px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 650;
+    }
+    .chat-message-menu-panel button:hover { background: rgb(148 163 184 / 16%); }
+    .chat-message-menu-panel button[data-chat-delete] { color: #e11d48; }
+    .chat-message-bubble[data-own="true"] .chat-message-menu-panel { color: #0f172a; }
+    .chat-theme-options { display: grid; min-width: 170px; gap: 3px; padding: 5px; }
+    .chat-theme-options button {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 650;
+    }
+    .chat-theme-options button:hover,
+    .chat-theme-options button[aria-pressed="true"] { background: rgb(148 163 184 / 18%); }
+    .chat-density-control {
+      display: grid;
+      gap: 5px;
+      margin-top: 4px;
+      padding: 8px;
+      border-top: 1px solid rgb(148 163 184 / 24%);
+      font-size: 10px;
+      font-weight: 650;
+    }
+    .chat-density-control select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid rgb(148 163 184 / 40%);
+      border-radius: 8px;
+      background: transparent;
+      color: inherit;
+    }
+    .chat-theme-swatch {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+      border: 1px solid rgb(15 23 42 / 16%);
+      border-radius: 50%;
+    }
+    .chat-notification-item {
+      display: grid;
+      width: 100%;
+      grid-template-columns: 32px minmax(0, 1fr);
+      gap: 9px;
+      padding: 10px;
+      border: 0;
+      border-bottom: 1px solid rgb(148 163 184 / 20%);
+      background: transparent;
+      color: inherit;
+      text-align: left;
+    }
+    .chat-notification-item:hover { background: rgb(148 163 184 / 12%); }
+    #chatEmojiPicker {
+      border-color: var(--chat-border, rgb(148 163 184 / 34%));
+    }
+    #chatEmojiCategories {
+      scrollbar-width: thin;
+    }
+    body[data-dashboard-background="ocean"] { background-color: #eff6ff; background-image: linear-gradient(135deg, #dbeafe, #f0f9ff 52%, #ccfbf1); }
+    body[data-dashboard-background="sage"] { background-color: #f0fdf4; background-image: linear-gradient(135deg, #dcfce7, #f0fdf4 52%, #fefce8); }
+    body[data-dashboard-background="lavender"] { background-color: #faf5ff; background-image: linear-gradient(135deg, #ede9fe, #faf5ff 52%, #fce7f3); }
+    html[data-theme="dark"] body[data-dashboard-background="ocean"] { background-color: #071923; background-image: linear-gradient(135deg, #0f172a, #082f49 60%, #042f2e); }
+    html[data-theme="dark"] body[data-dashboard-background="sage"] { background-color: #071b14; background-image: linear-gradient(135deg, #0f241b, #102a1e 58%, #292524); }
+    html[data-theme="dark"] body[data-dashboard-background="lavender"] { background-color: #171126; background-image: linear-gradient(135deg, #1e1b4b, #171126 58%, #3b0764); }
+    body[data-dashboard-density="compact"] [data-section]:not(.hidden) { padding: 1rem; }
+    #chatMessages[data-chat-density="compact"] { padding: 0.65rem; }
+    #chatMessages[data-chat-density="compact"] .chat-message-bubble {
+      max-width: min(76%, 44rem);
+      padding: 0.55rem 0.7rem;
+      font-size: 0.8rem;
+    }
+    #chatMessages[data-chat-density="compact"] .chat-message-bubble img { max-height: 14rem; object-fit: contain; }
+    @media (max-width: 640px) {
+      #chatMessages[data-chat-density="compact"] .chat-message-bubble { max-width: 88%; }
+    }
+    #chatEmojiGrid {
+      max-height: 250px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .chat-emoji-option {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      font-size: 23px;
+      line-height: 1;
+      transition: background-color 120ms ease, transform 120ms ease;
+    }
+    .chat-emoji-option:hover,
+    .chat-emoji-option:focus-visible {
+      background: rgb(99 102 241 / 13%);
+      transform: scale(1.12);
+      outline: none;
+    }
+    .chat-emoji-category[aria-pressed="true"] {
+      background: #4f46e5;
+      color: #fff;
+    }
+    #floatingChatHost:not(.hidden) {
+      display: flex;
+      width: min(24rem, calc(100vw - 2rem));
+      height: min(34rem, calc(100vh - 2rem));
+      flex-direction: column;
+    }
+    @supports (height: 100dvh) {
+      #floatingChatHost:not(.hidden) {
+        height: min(34rem, calc(100dvh - 2rem));
+      }
+    }
+    #floatingChatHost > div:first-child {
+      flex: 0 0 auto;
+    }
+    #floatingChatContent {
+      flex: 1;
+      min-height: 0;
+      max-height: none;
+      overflow: hidden;
+      padding: 0.75rem;
+    }
+    #floatingChatContent #chatWorkspace:not(.hidden) {
+      display: flex;
+      height: 100%;
+      min-height: 0;
+      flex-direction: column;
+    }
+    #floatingChatContent #chatWorkspace > .mb-4 {
+      flex-wrap: nowrap;
+      gap: 0.35rem;
+      margin-bottom: 0.5rem;
+    }
+    #floatingChatContent #chatNotificationPermissionBtn {
+      display: none;
+    }
+    #floatingChatContent #chatWorkspace > .grid {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 0.6rem;
+      flex: 1;
+      min-height: 0;
+      height: auto;
+    }
+    #floatingChatContent #chatWorkspace > .grid > aside {
+      max-height: 5rem;
+      overflow-y: auto;
+    }
+    #floatingChatContent #chatContactList {
+      display: flex;
+      overflow-x: auto;
+    }
+    #floatingChatContent #chatContactList > button {
+      width: auto;
+      max-width: 11rem;
+      flex: 0 0 auto;
+    }
+    #floatingChatContent #chatConversationPanel {
+      min-height: 0;
+      height: auto;
+    }
+    #floatingChatContent #chatConversationPanel > div:first-child {
+      padding: 0.4rem 0.75rem;
+    }
+    #floatingChatContent #chatMessageInput {
+      height: 3.5rem;
+      min-height: 3.5rem;
+      resize: none;
+    }
+    #floatingChatContent #chatMessageForm {
+      padding: 0.5rem;
+    }
+    #floatingChatContent #chatMessages {
+      min-height: 0;
+    }
+    #floatingNotesPanel:not(.hidden) {
+      display: flex;
+      max-height: min(42rem, calc(100vh - 7rem));
+      flex-direction: column;
+    }
+    #teamNotesList {
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    @supports (height: 100dvh) {
+      #floatingNotesPanel:not(.hidden) {
+        max-height: min(42rem, calc(100dvh - 7rem));
+      }
+    }
+    @media (max-width: 640px) {
+      #floatingChatHost:not(.hidden) {
+        top: max(0.5rem, env(safe-area-inset-top));
+        right: max(0.5rem, env(safe-area-inset-right));
+        bottom: max(0.5rem, env(safe-area-inset-bottom));
+        left: max(0.5rem, env(safe-area-inset-left));
+        width: auto;
+        height: auto;
+        max-height: none;
+        border-radius: 1.25rem;
+      }
+      #floatingChatHost > div:first-child {
+        padding: 0.65rem 0.75rem;
+      }
+      #floatingChatContent {
+        padding: 0.5rem;
+      }
+      #floatingChatContent #chatWorkspace > .mb-4 {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+      }
+      #floatingChatContent #chatWorkspace > .grid > aside {
+        max-height: 4.5rem;
+        padding: 0.5rem;
+      }
+      #floatingChatContent #chatConversationPanel > form {
+        padding: 0.5rem;
+      }
+      #floatingChatContent #chatMessageInput {
+        height: 2.75rem;
+        min-height: 2.75rem;
+        max-height: 5rem;
+      }
+      #floatingChatContent #chatMessageForm > div:last-child {
+        flex-wrap: wrap;
+      }
+      #floatingNotesPanel:not(.hidden) {
+        right: 1rem;
+        left: 1rem;
+        width: auto;
+      }
+      #toastStack {
+        right: 0.75rem;
+        left: 0.75rem;
+        align-items: stretch;
+      }
+      #toastStack > * {
+        max-width: none;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .nav-btn:hover {
+        transform: none;
+      }
+    }
+    body.chat-page {
+      display: flex;
+      height: 100vh;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    @supports (height: 100dvh) {
+      body.chat-page { height: 100dvh; }
+    }
+    body.chat-page > header {
+      position: relative;
+      flex: 0 0 auto;
+    }
+    body.chat-page > #liveReminderBanner {
+      display: none !important;
+    }
+    body.chat-page > main {
+      width: 100%;
+      max-width: none;
+      min-height: 0;
+      flex: 1 1 0;
+      overflow: hidden;
+      margin: 0;
+      padding: 0.75rem 1.25rem;
+    }
+    body.chat-page > main > [data-section="chat"]:not(.hidden) {
+      display: flex;
+      height: 100%;
+      min-height: 0;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 0.75rem;
+    }
+    body.chat-page > main > [data-section="chat"] > .mb-5:first-child {
+      margin-bottom: 0.5rem;
+    }
+    body.chat-page #chatWorkspace:not(.hidden) {
+      display: flex;
+      min-height: 0;
+      flex: 1 1 0;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    body.chat-page #chatWorkspace > .mb-4 {
+      flex: 0 0 auto;
+      margin-bottom: 0.5rem;
+    }
+    body.chat-page #chatWorkspace > .grid {
+      grid-template-columns: 230px minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      flex: 1 1 0;
+      height: auto;
+      min-height: 0;
+      gap: 0.75rem;
+    }
+    body.chat-page #chatWorkspace > .grid > aside {
+      min-height: 0;
+      overflow: hidden;
+    }
+    body.chat-page #chatConversationPanel {
+      height: 100%;
+      min-height: 0;
+    }
+    body.chat-page #chatMessages {
+      min-height: 0;
+    }
+    @media (max-width: 1023px) {
+      body.chat-page > main { padding: 0.5rem; }
+      body.chat-page > main > [data-section="chat"]:not(.hidden) { padding: 0.5rem; }
+      body.chat-page #chatWorkspace > .grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+      body.chat-page #chatWorkspace > .grid > aside {
+        max-height: 5.5rem;
+      }
+      body.chat-page #chatWorkspace > .grid > aside > div:first-child,
+      body.chat-page #chatWorkspace > .grid > aside > h3 {
+        display: none;
+      }
+      body.chat-page #chatGeneralRoomBtn {
+        width: auto;
+        flex: 0 0 auto;
+        margin: 0 0.4rem 0 0;
+      }
+      body.chat-page #chatContactList {
+        display: flex;
+        overflow-x: auto;
+      }
+      body.chat-page #chatContactList > button {
+        width: auto;
+        max-width: 11rem;
+        flex: 0 0 auto;
+      }
+    }
+    @keyframes chatMessageEnter {
+      from { opacity: 0; transform: translateY(5px) scale(.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .chat-message-bubble { animation: none; transition: none; }
     }
     .member-progress-runner {
       filter: drop-shadow(0 5px 5px rgb(15 23 42 / 35%));
@@ -138,24 +718,40 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
+      gap: 12px;
+      box-sizing: border-box;
+      width: 100vw;
+      height: 100vh;
       padding: 24px;
+      overflow: hidden;
       border: 0;
       border-radius: 0;
       background: radial-gradient(ellipse at 50% 42%, #334155 0%, #0f172a 72%);
     }
     #sceneCanvasPanel:fullscreen #membersSceneSvg {
+      flex: 1 1 auto;
+      min-height: 0;
       width: min(100%, 1500px);
-      max-height: calc(100vh - 100px);
+      max-height: calc(100vh - 180px);
       margin: auto;
+    }
+    #sceneCanvasPanel.scene-3d-mode:fullscreen #membersSceneSvg {
+      transform: perspective(1800px) rotateX(7deg) rotateY(-2deg) scale(0.96);
     }
     @media (prefers-reduced-motion: reduce) {
       .avatar-working-upper,
       .avatar-work-arm,
       .avatar-live-halo,
+      .avatar-reminder-ring,
       .avatar-tool-motion,
       .station-status-light,
       .team-marker-pulse,
       .team-transfer-route,
+      .calendar-task-arrived,
+      .calendar-task-spotlight,
+      .calendar-info-card,
+      .chat-message-bubble,
+      .chat-emoji-option,
       #membersSceneSvg [data-workspace-station],
       #membersSceneSvg { animation: none; transition: none; }
     }
@@ -166,9 +762,50 @@
     body.tv-mode [data-section]:not(.tv-focus) {
       display: none !important;
     }
+    body.compact-view > header,
+    body.compact-view > nav {
+      display: none !important;
+    }
+    body.compact-view main {
+      padding-top: 0.5rem;
+    }
+    body.compact-view [data-section]:not(.hidden) > p {
+      display: none !important;
+    }
+    body.compact-view #compactViewExitBtn {
+      display: flex !important;
+    }
+    body.compact-view:fullscreen [data-section]:not(.hidden) {
+      overflow: auto;
+      max-height: 100vh;
+    }
+    [data-section]:fullscreen {
+      overflow: auto;
+      max-height: 100vh;
+      background: #f1f5f9;
+    }
+    [data-week-panel]:fullscreen,
+    #presencePanel:fullscreen {
+      box-sizing: border-box;
+      width: 100vw;
+      height: 100vh;
+      max-height: 100vh;
+      padding: 1.5rem;
+      overflow: auto;
+      border: 0;
+      border-radius: 0;
+      background: #f1f5f9;
+    }
+    html[data-theme="dark"] [data-section]:fullscreen {
+      background: #020617;
+    }
+    html[data-theme="dark"] [data-week-panel]:fullscreen,
+    html[data-theme="dark"] #presencePanel:fullscreen {
+      background: #020617;
+    }
   </style>
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
+<body data-dashboard-background="slate" data-dashboard-density="comfortable" class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
 
   <div id="authScreen" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/90 p-4" role="dialog" aria-modal="true" aria-label="Authentification"></div>
 
@@ -179,70 +816,128 @@
         TV
       </div>
       <div>
-        <h1 class="text-sm sm:text-base font-extrabold leading-tight">Espace Animateur &amp; Scène Iso</h1>
+        <h1 class="text-sm sm:text-base font-extrabold leading-tight">Task Manager</h1>
         <p class="text-xs text-slate-500 dark:text-slate-400">
-          Heure live : <strong id="clockDisplay" class="text-indigo-600 dark:text-indigo-400">--:--</strong> • Node.js + Tailwind • Heures précises &amp; Rappels
+          Heure live : <strong id="clockDisplay" class="text-indigo-600 dark:text-indigo-400">--:--</strong> • Heures précises &amp; Rappels
         </p>
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
-      <button type="button" id="themeToggleBtn" class="cartoon-box px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">
-        🌙 Thème : Clair
-      </button>
-      <button type="button" id="uiModeToggleBtn" class="cartoon-box px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">
-        🎨 Style : Dessin animé
-      </button>
-      <button type="button" id="voiceToggleBtn" class="cartoon-box px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">
-        🔊 Voix FR : ON
-      </button>
-      <button type="button" id="tvToggleBtn" class="cartoon-box px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">
-        📺 Mode TV
-      </button>
-      <button type="button" id="resetStartBtn" class="cartoon-box px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">
-        ↺ Revoir comme au départ
-      </button>
+    <div class="flex items-center gap-2">
       <div id="userSessionControls" class="flex items-center gap-2"></div>
+      <details id="appMenu" class="relative">
+        <summary aria-label="Ouvrir le menu principal" title="Menu principal" class="relative grid h-10 w-10 cursor-pointer list-none place-items-center rounded-xl border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor"><rect x="3" y="4" width="18" height="3.5" rx="1.75" /><rect x="3" y="10.25" width="18" height="3.5" rx="1.75" /><rect x="3" y="16.5" width="18" height="3.5" rx="1.75" /></svg>
+          <span id="appMenuUnreadBadge" class="absolute -right-1 -top-1 hidden min-w-5 rounded-full bg-rose-600 px-1.5 py-0.5 text-center text-[10px] font-bold text-white">0</span>
+        </summary>
+        <div id="appMenuPanel" class="absolute right-0 top-full z-[70] mt-2 max-h-[min(82vh,42rem)] w-[min(23rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+          <h2 class="mb-3 text-sm font-bold">Navigation principale</h2>
+          <nav id="primaryNavigation" aria-label="Navigation principale" class="grid grid-cols-2 gap-2">
+            <button type="button" data-nav="scene" class="nav-btn w-full rounded-xl px-3 py-2 text-left text-xs font-bold">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m3 8 9-5 9 5v8l-9 5-9-5V8Z" /><path stroke-linecap="round" stroke-linejoin="round" d="m3.5 8.5 8.5 5 8.5-5M12 14v6" /></svg>
+              <span>Scène &amp; Tâches</span>
+            </button>
+            <button type="button" data-nav="users" class="nav-btn w-full rounded-xl px-3 py-2 text-left text-xs font-bold">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20m6-10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7-6.5a3.5 3.5 0 0 1 0 6.8M20 20v-1.5a4.5 4.5 0 0 0-3.3-4.3" /></svg>
+              <span>Utilisateurs &amp; Tables</span>
+            </button>
+            <button type="button" data-nav="week" class="nav-btn w-full rounded-xl px-3 py-2 text-left text-xs font-bold">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2" /><path stroke-linecap="round" stroke-linejoin="round" d="M7 3v4m10-4v4M3 10h18m-13 4h3m-3 3h7" /></svg>
+              <span>Planning d’équipe</span>
+            </button>
+            <button type="button" id="chatNavButton" data-nav="chat" class="nav-btn w-full rounded-xl px-3 py-2 text-left text-xs font-bold">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6a7.5 7.5 0 1 1 17-3.5Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M8 11h8m-8 3h5" /></svg>
+              <span>Discussion</span><span id="chatUnreadBadge" class="ml-auto hidden rounded-full bg-rose-600 px-1.5 py-0.5 text-[9px] text-white">0</span>
+            </button>
+            <button type="button" data-nav="history" class="nav-btn w-full rounded-xl px-3 py-2 text-left text-xs font-bold">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5m4-1v5l3 2" /></svg>
+              <span>Historique</span>
+            </button>
+            <button type="button" data-nav="account" class="nav-btn w-full rounded-xl px-3 py-2 text-left text-xs font-bold">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4" /><path stroke-linecap="round" stroke-linejoin="round" d="M4 21a8 8 0 0 1 16 0" /></svg>
+              <span>Mon compte</span>
+            </button>
+          </nav>
+
+          <div class="mt-4 space-y-2 border-t border-slate-200 pt-3 dark:border-slate-700">
+            <details class="rounded-xl border border-slate-200 dark:border-slate-700">
+              <summary class="cursor-pointer px-3 py-2.5 text-xs font-bold">🎨 Apparence</summary>
+              <div class="grid gap-2 px-3 pb-3">
+                <button type="button" id="themeToggleBtn" class="cartoon-box rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-left text-xs font-semibold hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700">
+                  🌙 Thème : Clair
+                </button>
+                <button type="button" id="uiModeToggleBtn" class="cartoon-box rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-left text-xs font-semibold hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700">
+                  🎨 Style : Dessin animé
+                </button>
+                <label class="grid gap-1 text-[11px] font-semibold">Fond du tableau de bord
+                  <select id="dashboardBackgroundSelect" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+                    <option value="slate">Ardoise</option>
+                    <option value="ocean">Océan</option>
+                    <option value="sage">Sauge</option>
+                    <option value="lavender">Lavande</option>
+                  </select>
+                </label>
+                <label class="grid gap-1 text-[11px] font-semibold">Densité du tableau de bord
+                  <select id="dashboardDensitySelect" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+                    <option value="comfortable">Confortable</option>
+                    <option value="compact">Compacte</option>
+                  </select>
+                </label>
+              </div>
+            </details>
+
+            <details class="rounded-xl border border-slate-200 dark:border-slate-700">
+              <summary class="cursor-pointer px-3 py-2.5 text-xs font-bold">⚙️ Préférences et affichage</summary>
+              <div class="grid gap-2 px-3 pb-3">
+                <button type="button" id="voiceToggleBtn" class="cartoon-box rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-left text-xs font-semibold hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700">
+                  🔊 Voix FR : ON
+                </button>
+                <button type="button" id="tvToggleBtn" class="cartoon-box rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-left text-xs font-semibold hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700">
+                  📺 Mode TV
+                </button>
+                <button type="button" id="compactViewBtn" class="cartoon-box rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-left text-xs font-semibold hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700" aria-pressed="false">
+                  ▣ Interface compacte
+                </button>
+                <button type="button" id="resetStartBtn" class="cartoon-box rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-left text-xs font-semibold hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700">
+                  ↺ Revoir comme au départ
+                </button>
+              </div>
+            </details>
+
+            <details class="rounded-xl border border-slate-200 dark:border-slate-700">
+              <summary class="cursor-pointer px-3 py-2.5 text-xs font-bold">🔎 Filtres de vue</summary>
+              <div class="grid gap-3 px-3 pb-3">
+                <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  Tâches
+                  <select id="taskScopeFilter" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800">
+                    <option value="all">Toutes les équipes</option>
+                    <option value="mine">Mes tâches</option>
+                  </select>
+                </label>
+                <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  Équipe affichée
+                  <select id="activeUserSelect" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"></select>
+                </label>
+              </div>
+            </details>
+
+            <details class="rounded-xl border border-slate-200 dark:border-slate-700">
+              <summary class="cursor-pointer px-3 py-2.5 text-xs font-bold">💬 Raccourci de discussion</summary>
+              <div class="px-3 pb-3">
+                <button type="button" id="chatLauncherVisibilityToggle" class="w-full rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-left text-xs font-semibold hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700" aria-pressed="false">
+                  Masquer la bulle flottante
+                </button>
+                <p class="mb-0 mt-2 text-[11px] text-slate-500 dark:text-slate-400">La bulle reste un raccourci facultatif en bas à droite. Vous pouvez la réafficher ici.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </details>
     </div>
   </header>
 
-  <!-- Sub Navigation -->
-  <nav class="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5 bg-slate-200/70 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800">
-    <div class="flex flex-wrap gap-2">
-      <button type="button" data-nav="scene" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white">
-        🎬 Scène &amp; Tâches
-      </button>
-      <button type="button" data-nav="users" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
-        👥 Utilisateurs &amp; Tables
-      </button>
-      <button type="button" data-nav="week" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
-        📅 Semaine (Lun–Dim)
-      </button>
-      <button type="button" data-nav="history" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
-        🕒 Historique
-      </button>
-      <button type="button" data-nav="account" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
-        👤 Mon compte
-      </button>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-2">
-      <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
-        Tâches :
-        <select id="taskScopeFilter" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
-          <option value="all">Toutes les équipes</option>
-          <option value="mine">Mes tâches</option>
-        </select>
-      </label>
-      <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
-        Équipe affichée :
-        <select id="activeUserSelect" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700"></select>
-      </label>
-    </div>
-  </nav>
-
   <!-- Live Reminder Banner -->
-  <section class="mx-5 mt-4 px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
+  <section id="liveReminderBanner" class="mx-5 mt-4 px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-2.5 flex-wrap">
       <span id="liveBadge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
         RAPPEL LIVE
@@ -284,7 +979,7 @@
                   ◇ Perspective 3D
                 </button>
                 <button type="button" id="sceneFullscreenBtn" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
-                  ⛶ Grand écran
+                  ⛶ Plein écran 3D
                 </button>
                 <button type="button" id="resetSceneViewBtn" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
                   Recentrer
@@ -354,6 +1049,7 @@
                 <polygon points="788,330 804,321 820,330 804,339" fill="#334155" />
                 <path d="M792 331 798 328M801 327 808 324M805 334 815 329" stroke="#2dd4bf" stroke-width="1.5" stroke-linecap="round" />
               </g>
+              <g id="svgTeamProgressLayer" role="group" aria-label="Échelle de progression de l'équipe"></g>
               <g id="sceneInfrastructureStation" data-workspace-station aria-label="Baie de serveurs isométrique">
                 <polygon points="390,333 430,311 430,407 390,429" fill="#334155" stroke="#0f172a" stroke-width="2" />
                 <polygon points="430,311 468,333 468,429 430,407" fill="#1e293b" stroke="#0f172a" stroke-width="2" />
@@ -423,14 +1119,28 @@
                   <text y="-53" text-anchor="middle" fill="#3730a3" font-size="8" font-weight="900">ARRIVÉE</text>
                 </g>
               </g>
-              <g id="svgTeamProgressLayer"></g>
               <g id="svgMembersLayer"></g>
               <g id="svgTransferLayer" aria-live="polite" aria-label="Transfert des fichiers de l'équipe" pointer-events="none"></g>
             </svg>
           </div>
 
           <div id="memberTokensBar" class="flex flex-wrap gap-2 mt-3"></div>
-          <div id="teamProgressSummary" class="mt-4"></div>
+          <p class="mt-1 text-[10px] text-slate-500 dark:text-slate-400">Avatar lumineux : en ligne · avatar atténué : hors ligne (actualisation automatique).</p>
+          <div class="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white/80 p-2 dark:border-slate-800 dark:bg-slate-900/80">
+            <label class="grid gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              Activité de <span id="sceneAvatarName">—</span>
+              <select id="sceneAvatarActivity" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+                <option value="tablet">📱 Consulte une tablette</option>
+                <option value="keys">🔑 Porte un trousseau de clés</option>
+                <option value="wrench">🔧 Répare avec une clé</option>
+                <option value="headset">🎧 Assure le support avec un casque</option>
+                <option value="computer">💻 Travaille sur un ordinateur</option>
+                <option value="none">🚶 Marche sans équipement</option>
+              </select>
+            </label>
+            <button type="button" id="resetAvatarPositionBtn" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold dark:border-slate-700">Replacer au poste</button>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Déplacez votre avatar par glisser-déposer.</span>
+          </div>
         </div>
 
         <div class="lg:col-span-3 cartoon-box bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
@@ -447,8 +1157,11 @@
             </span>
           </div>
 
-          <form id="inlineTaskForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-3">
-            <input type="text" id="inlineTaskTitle" placeholder="Nouvelle tâche..." required class="sm:col-span-5 px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+          <details id="inlineTaskDisclosure" class="mb-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-2 dark:border-indigo-900 dark:bg-indigo-950/20">
+            <summary class="cursor-pointer list-none rounded-lg bg-indigo-600 px-3 py-2 text-center text-xs font-bold text-white hover:bg-indigo-500">+ Créer une tâche</summary>
+          <form id="inlineTaskForm" class="mt-3 grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input type="text" id="inlineTaskTitle" maxlength="500" placeholder="Nouvelle tâche..." required class="sm:col-span-4 px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+            <textarea id="inlineTaskDetails" rows="2" maxlength="4000" placeholder="Détails de la tâche (facultatif)" aria-label="Détails de la tâche" class="sm:col-span-12 w-full resize-y rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"></textarea>
             <select id="inlineTaskDay" class="sm:col-span-2 px-2 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
               <option value="Lun">Lun</option>
               <option value="Mar">Mar</option>
@@ -458,11 +1171,24 @@
               <option value="Sam">Sam</option>
               <option value="Dim">Dim</option>
             </select>
+            <label class="sm:col-span-3 grid gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+              Date précise (facultative)
+              <input type="date" id="inlineTaskDate" aria-label="Date précise" title="Choisir une date précise rend la tâche ponctuelle; laisser vide conserve la récurrence hebdomadaire." class="w-full px-2 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+            </label>
+            <label class="sm:col-span-3 grid gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+              Date limite (facultative)
+              <input type="date" id="inlineTaskDueDate" aria-label="Date limite de la tâche" class="w-full px-2 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+            </label>
             <input type="time" id="inlineTaskTime" class="sm:col-span-3 px-2 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+            <label class="sm:col-span-10 flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+              <input type="checkbox" id="inlineTaskReminder" />
+              Rappel animé à l'heure prévue
+            </label>
             <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">
-              + OK
+              + Brouillon
             </button>
           </form>
+          </details>
 
           <div id="focusedTasksContainer" class="flex flex-col gap-2"></div>
         </div>
@@ -471,44 +1197,62 @@
 
     <!-- PAGE 2 : UTILISATEURS & TABLES -->
     <section data-section="users" class="hidden cartoon-box bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-      <h2 class="text-base font-bold">Utilisateurs &amp; Tables dédiées</h2>
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-bold">Utilisateurs &amp; Tables dédiées</h2>
+        <button type="button" id="usersFullscreenBtn" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold dark:border-slate-700 dark:bg-slate-900" aria-label="Mettre les utilisateurs en plein écran">⛶ Plein écran</button>
+      </div>
       <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Ajoutez un utilisateur et choisissez son poste fixe dans le bureau IT. Il reste à cet espace jusqu'à une nouvelle affectation.</p>
 
-      <form id="createUserForm" class="grid grid-cols-1 sm:grid-cols-6 gap-3 mb-5">
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nom de l'utilisateur *</label>
-          <input type="text" id="uName" placeholder="Ex: Camille" required class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+      <form id="createUserForm" class="mb-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800/50">
+        <div class="mb-4">
+          <h3 class="m-0 text-sm font-extrabold">Ajouter un membre</h3>
+          <p class="mb-0 mt-1 text-xs text-slate-500 dark:text-slate-400">Renseignez son identité, son équipe et son poste de travail.</p>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Équipe *</label>
-          <input type="text" id="uTeam" placeholder="Ex: Équipe Design" required class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Nom complet <span class="text-rose-600">*</span>
+            <input type="text" id="uName" placeholder="Ex. Camille Martin" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900" />
+          </label>
+          <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Équipe <span class="text-rose-600">*</span>
+            <input type="text" id="uTeam" placeholder="Ex. Équipe Design" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900" />
+          </label>
+          <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Nom de la table <span class="text-rose-600">*</span>
+            <input type="text" id="uTableName" placeholder="Ex. Table Camille" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900" />
+          </label>
+          <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Poste de travail <span class="text-rose-600">*</span>
+            <select id="uWorkspaceStation" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900">
+              <option value="support">Support</option>
+              <option value="development" selected>Développement</option>
+              <option value="infrastructure">Infrastructure</option>
+              <option value="management">Pilotage</option>
+              <option value="trainee">Formation</option>
+            </select>
+            <span class="text-[10px] font-normal text-slate-500">Le poste fixe l’emplacement initial sur la scène.</span>
+          </label>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Poste fixe IT *</label>
-          <select id="uWorkspaceStation" required class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
-            <option value="support">Support</option>
-            <option value="development" selected>Développement</option>
-            <option value="infrastructure">Infrastructure</option>
-            <option value="management">Pilotage</option>
-            <option value="trainee">Formation</option>
-          </select>
-          <span class="text-[10px] text-slate-500">Proposé depuis l'équipe, modifiable.</span>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nom de la table *</label>
-          <input type="text" id="uTableName" placeholder="Ex: Table Camille" required class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Icône (facultatif)</label>
-          <input type="text" id="uIcon" maxlength="8" placeholder="🙂 ou initiales" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Image (facultatif)</label>
-          <input type="file" id="uAvatarImage" accept="image/png,image/jpeg,image/webp,image/gif" class="w-full text-xs text-slate-500 file:mr-2 file:rounded-lg file:border-0 file:bg-indigo-100 file:px-2 file:py-1 file:text-xs dark:file:bg-indigo-950 dark:file:text-indigo-200" />
-        </div>
-        <div class="flex items-end">
-          <button type="submit" class="w-full px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">
-            + Ajouter utilisateur &amp; table
+        <details class="mt-4 rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900">
+          <summary class="cursor-pointer text-xs font-semibold text-slate-600 dark:text-slate-300">Personnalisation facultative</summary>
+          <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Couleur de l’équipe
+              <input type="color" id="uColor" value="#0284c7" class="h-10 w-full rounded-xl border border-slate-300 bg-white p-1 dark:border-slate-700 dark:bg-slate-800" />
+            </label>
+            <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Icône ou initiales
+              <input type="text" id="uIcon" maxlength="8" placeholder="🙂 ou CM" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800" />
+            </label>
+            <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Image du membre
+              <input type="file" id="uAvatarImage" accept="image/png,image/jpeg,image/webp,image/gif" class="w-full text-xs text-slate-500 file:mr-2 file:rounded-lg file:border-0 file:bg-indigo-100 file:px-2 file:py-1 file:text-xs dark:file:bg-indigo-950 dark:file:text-indigo-200" />
+            </label>
+          </div>
+        </details>
+        <div class="mt-4 flex justify-end border-t border-slate-200 pt-4 dark:border-slate-700">
+          <button type="submit" class="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+            + Ajouter le membre
           </button>
         </div>
       </form>
@@ -526,17 +1270,174 @@
         <div id="adminAccountsList" class="grid gap-2"></div>
       </div>
 
-      <div id="allUsersList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+        <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+          Affichage des membres
+          <select id="usersViewModeSelect" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+            <option value="overview">Vue d’ensemble</option>
+            <option value="single">Un membre à la fois</option>
+          </select>
+        </label>
+        <div id="usersMemberPagination" class="hidden items-center gap-2" aria-label="Pagination des membres">
+          <button type="button" id="usersPreviousBtn" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900">← Précédent</button>
+          <span id="usersPaginationStatus" class="min-w-24 text-center text-xs font-semibold text-slate-600 dark:text-slate-300" aria-live="polite"></span>
+          <button type="button" id="usersNextBtn" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900">Suivant →</button>
+        </div>
+        <span id="usersCountStatus" class="text-xs text-slate-500 dark:text-slate-400"></span>
+      </div>
+      <div id="allUsersList" class="grid grid-cols-1 gap-4 md:grid-cols-2"></div>
     </section>
 
-    <!-- PAGE 3 : SEMAINE (LUN - DIM) -->
+    <!-- PAGE 3 : ORGANISATION HEBDOMADAIRE -->
     <section data-section="week" class="hidden cartoon-box bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-      <h2 class="text-base font-bold">Projets &amp; Tâches de la semaine avec heures précises</h2>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Les tâches se répètent chaque semaine le jour choisi. Définissez une heure précise (HH:MM) pour un rappel automatique. Les tâches d'autres membres restent visibles en lecture seule; utilisez « Mes tâches » pour filtrer.</p>
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-bold">Organisation de l’équipe</h2>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Choisissez une vue pour gérer les tâches, leur progression, le calendrier ou les présences de l’équipe.</p>
 
+      <div role="tablist" aria-label="Vues de l’organisation" class="mb-4 flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5 dark:border-slate-700 dark:bg-slate-800/60">
+        <button type="button" id="weekTasksTab" role="tab" aria-selected="true" aria-controls="todayTaskPanel taskManagementPanel" data-week-tab="tasks" class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white shadow-sm">Tâches du jour</button>
+        <button type="button" id="weekCalendarTab" role="tab" aria-selected="false" aria-controls="calendarPanel" data-week-tab="calendar" tabindex="-1" class="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700">Calendrier</button>
+        <button type="button" id="weekPipelineTab" role="tab" aria-selected="false" aria-controls="teamPipelinePanel" data-week-tab="pipeline" tabindex="-1" class="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700">Pipeline</button>
+        <button type="button" id="weekPresenceTab" role="tab" aria-selected="false" aria-controls="presenceTabPanel" data-week-tab="presence" tabindex="-1" class="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700">Présences, congés &amp; astreintes</button>
+        <button type="button" id="weekRoutinesTab" role="tab" aria-selected="false" aria-controls="teamRoutinesPanel" data-week-tab="routines" tabindex="-1" class="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700">Routines d’équipe</button>
+      </div>
+
+      <div id="presenceTabPanel" data-week-panel="presence" role="tabpanel" aria-labelledby="weekPresenceTab" class="hidden">
+      <div id="presencePanel" class="mb-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold">Présences, congés &amp; astreintes</h3>
+            <p class="m-0 text-xs text-slate-500 dark:text-slate-400">Les membres sans absence enregistrée sont indiqués présents. Chaque astreinte est affectée à une date précise et ne se répète pas.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="presenceWeekLabel" class="text-xs font-bold text-indigo-700 dark:text-indigo-300"></span>
+            <button type="button" id="presenceFullscreenBtn" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold dark:border-slate-700 dark:bg-slate-900" aria-label="Mettre les présences en plein écran">⛶ Plein écran</button>
+          </div>
+        </div>
+        <div id="weekPresenceBoard" class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7"></div>
+        <div id="presenceManagement" class="mt-4 grid gap-4 lg:grid-cols-2">
+          <form id="createAbsenceForm" class="grid gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+            <h4 class="m-0 text-xs font-extrabold">Enregistrer un congé ou une absence</h4>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <label class="grid gap-1 text-[11px] font-semibold"><span id="absenceMemberLabel">Membre</span>
+                <select id="absenceMember" required class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"></select>
+              </label>
+              <label class="grid gap-1 text-[11px] font-semibold">Type
+                <select id="absenceType" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+                  <option value="conge">Congé</option>
+                  <option value="absent">Absent</option>
+                </select>
+              </label>
+              <label class="grid gap-1 text-[11px] font-semibold">Du
+                <input id="absenceStart" type="date" required class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900" />
+              </label>
+              <label class="grid gap-1 text-[11px] font-semibold">Au
+                <input id="absenceEnd" type="date" required class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900" />
+              </label>
+            </div>
+            <label class="grid gap-1 text-[11px] font-semibold">Note (facultative)
+              <input id="absenceNote" maxlength="160" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900" />
+            </label>
+            <button type="submit" class="justify-self-start rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white">+ Enregistrer l’absence</button>
+          </form>
+          <form id="createOnCallForm" class="grid gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+            <h4 class="m-0 text-xs font-extrabold">Ajouter une astreinte à une date précise</h4>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <label class="grid gap-1 text-[11px] font-semibold">Membre d’astreinte
+                <select id="onCallMember" required class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"></select>
+              </label>
+              <label class="grid gap-1 text-[11px] font-semibold">Date de l’astreinte
+                <input id="onCallDate" type="date" required class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900" />
+              </label>
+            </div>
+            <label class="grid gap-1 text-[11px] font-semibold">Détail (facultatif)
+              <input id="onCallLabel" maxlength="100" placeholder="Ex. Astreinte réseau" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900" />
+            </label>
+            <button type="submit" class="justify-self-start rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white">+ Ajouter l’astreinte</button>
+          </form>
+        </div>
+        <div id="presenceColorControls" class="hidden mt-3 flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+          <label class="flex items-center gap-2 text-[11px] font-semibold">Couleur des congés / absences
+            <input id="absenceColorPicker" type="color" value="#e11d48" class="h-8 w-12 rounded-md border border-slate-300 p-0.5 dark:border-slate-700" />
+          </label>
+          <label class="flex items-center gap-2 text-[11px] font-semibold">Couleur des astreintes
+            <input id="onCallColorPicker" type="color" value="#d97706" class="h-8 w-12 rounded-md border border-slate-300 p-0.5 dark:border-slate-700" />
+          </label>
+          <span class="text-[10px] text-slate-500">Couleurs définies par l’administrateur pour toute l’équipe.</span>
+        </div>
+        <div id="presenceAdminLists" class="mt-3 grid gap-3 md:grid-cols-2"></div>
+      </div>
+      </div>
+
+        <div id="teamRoutinesPanel" data-week-panel="routines" role="tabpanel" aria-labelledby="weekRoutinesTab" class="hidden mb-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
+          <div class="mb-4">
+            <h3 class="m-0 text-sm font-extrabold">Routines récurrentes de l’équipe</h3>
+            <p class="mb-0 mt-1 text-xs text-slate-500 dark:text-slate-400">Planifiez les habitudes d’équipe par jour et par horaire. Les routines actives apparaissent dans le calendrier sans créer de tâche.</p>
+          </div>
+          <form id="teamRoutineForm" class="mb-4 grid gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+            <h4 id="teamRoutineFormTitle" class="m-0 text-xs font-extrabold">Ajouter une routine</h4>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label class="grid gap-1 text-[11px] font-semibold">Nom de la routine
+                <input id="teamRoutineLabel" required maxlength="100" placeholder="Ex. Pause déjeuner" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900" />
+              </label>
+              <label class="grid gap-1 text-[11px] font-semibold">Équipe concernée
+                <select id="teamRoutineTeam" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+                  <option value="all">Toute l’équipe</option>
+                </select>
+              </label>
+              <label class="grid gap-1 text-[11px] font-semibold">Heure de début
+                <input id="teamRoutineStartTime" type="time" required class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900" />
+              </label>
+              <label class="grid gap-1 text-[11px] font-semibold">Heure de fin (facultative)
+                <input id="teamRoutineEndTime" type="time" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900" />
+              </label>
+            </div>
+            <fieldset class="grid gap-2">
+              <legend class="text-[11px] font-semibold">Jours de répétition</legend>
+              <div class="flex flex-wrap gap-2">
+                <label class="flex items-center gap-1.5 text-[11px]"><input type="checkbox" name="teamRoutineDays" value="Lun" checked />Lun</label>
+                <label class="flex items-center gap-1.5 text-[11px]"><input type="checkbox" name="teamRoutineDays" value="Mar" checked />Mar</label>
+                <label class="flex items-center gap-1.5 text-[11px]"><input type="checkbox" name="teamRoutineDays" value="Mer" checked />Mer</label>
+                <label class="flex items-center gap-1.5 text-[11px]"><input type="checkbox" name="teamRoutineDays" value="Jeu" checked />Jeu</label>
+                <label class="flex items-center gap-1.5 text-[11px]"><input type="checkbox" name="teamRoutineDays" value="Ven" checked />Ven</label>
+                <label class="flex items-center gap-1.5 text-[11px]"><input type="checkbox" name="teamRoutineDays" value="Sam" />Sam</label>
+                <label class="flex items-center gap-1.5 text-[11px]"><input type="checkbox" name="teamRoutineDays" value="Dim" />Dim</label>
+              </div>
+            </fieldset>
+            <label class="flex items-center gap-2 text-[11px] font-semibold"><input id="teamRoutineEnabled" type="checkbox" checked />Routine active et visible au calendrier</label>
+            <div class="flex flex-wrap gap-2">
+              <button id="teamRoutineSubmitBtn" type="submit" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white">+ Créer la routine</button>
+              <button id="teamRoutineCancelBtn" type="button" class="hidden rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold dark:border-slate-700">Annuler la modification</button>
+            </div>
+          </form>
+          <div id="teamRoutinesList" class="grid gap-2"></div>
+        </div>
+
+      <div id="todayTaskPanel" data-week-panel="tasks" role="tabpanel" aria-labelledby="weekTasksTab">
       <div id="weekDayFilter" class="flex flex-wrap gap-1.5 mb-4"></div>
+      <div class="mb-5">
+        <div class="mb-2 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold">Vue d'ensemble — tâches du jour</h3>
+            <p id="todayTaskBoardDate" class="m-0 text-xs text-slate-500 dark:text-slate-400"></p>
+          </div>
+          <button type="button" id="todayTaskFullscreenBtn" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold dark:border-slate-700 dark:bg-slate-900" aria-label="Mettre les tâches du jour en plein écran">⛶ Plein écran</button>
+        </div>
+        <div id="todayTaskBoard" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        <div class="mt-4 grid gap-2 lg:grid-cols-[minmax(0,1fr)_250px]">
+          <div>
+            <h4 class="mb-2 text-xs font-extrabold uppercase tracking-wide text-amber-700 dark:text-amber-300">Brouillons à déployer</h4>
+            <div id="draftTaskPool" class="grid gap-2 sm:grid-cols-2"></div>
+          </div>
+          <div id="deployTaskDropzone" class="flex min-h-24 items-center justify-center rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/70 p-4 text-center text-xs font-bold text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/30 dark:text-indigo-200" aria-label="Déposer une tâche brouillon ici pour la déployer">
+            Déposer ici pour déployer et afficher au calendrier
+          </div>
+        </div>
+      </div>
+      </div>
 
-      <div class="p-3 mb-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+      <div id="calendarPanel" data-week-panel="calendar" role="tabpanel" aria-labelledby="weekCalendarTab" class="hidden p-3 mb-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div class="flex flex-wrap items-center gap-1.5">
           <button type="button" data-calendar-view="week" class="calendar-view-btn px-3 py-1.5 rounded-xl text-xs font-bold border">Semaine</button>
@@ -544,6 +1445,7 @@
           <button type="button" id="calendarPreviousBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" aria-label="Période précédente">←</button>
           <button type="button" id="calendarTodayBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">Aujourd'hui</button>
           <button type="button" id="calendarNextBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" aria-label="Période suivante">→</button>
+          <button type="button" id="calendarFullscreenBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" aria-label="Mettre le calendrier en plein écran">⛶ Plein écran</button>
         </div>
         <strong id="calendarPeriod" class="text-sm"></strong>
         <label class="flex items-center gap-2 text-xs font-semibold">
@@ -553,60 +1455,352 @@
           </select>
         </label>
       </div>
+      <details class="mb-3 rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800">
+          <span>⚙ Options d’affichage et de calendrier</span>
+          <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Afficher / masquer</span>
+        </summary>
+        <div class="flex flex-wrap items-center gap-2 border-t border-slate-200 px-3 py-3 dark:border-slate-700">
+          <button type="button" id="calendarOnCallToggleBtn" aria-pressed="true" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white border border-indigo-600">
+            Astreintes : visibles
+          </button>
+          <button type="button" id="calendarAbsenceToggleBtn" aria-pressed="true" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white border border-indigo-600">
+            Congés / absences : visibles
+          </button>
+          <button type="button" id="calendarTeamRoutinesToggleBtn" aria-pressed="true" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white border border-indigo-600">
+            Routines : visibles
+          </button>
+          <label id="calendarRotationControls" title="Les cartes tournent au sein de leur journée sans changer leur date." class="hidden items-center gap-2 text-xs font-semibold">
+            Rotation des cartes
+            <input id="calendarRotationSeconds" type="number" min="15" max="600" step="15" value="60" aria-label="Intervalle de rotation des cartes en secondes" class="w-20 rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900" />
+            <span>secondes</span>
+          </label>
+          <label id="taskDeadlineWarningControls" class="hidden items-center gap-2 text-xs font-semibold">
+            Alerter avant l’échéance
+            <input id="taskDeadlineWarningDays" type="number" min="0" max="30" step="1" value="3" aria-label="Nombre de jours avant l’échéance pour afficher l’alerte" class="w-16 rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900" />
+            <span>jours (0 = le jour même)</span>
+          </label>
+        </div>
+      </details>
       <div id="taskCalendar" class="grid grid-cols-7 gap-1.5"></div>
       </div>
 
-      <form id="createWeekTaskForm" class="grid grid-cols-1 sm:grid-cols-6 gap-3 mb-5">
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Projet</label>
-          <input type="text" id="wProject" value="Projet Principal" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+      <div id="teamPipelinePanel" data-week-panel="pipeline" role="tabpanel" aria-labelledby="weekPipelineTab" class="hidden mb-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
+        <div class="mb-4">
+          <h3 class="m-0 text-sm font-extrabold">Pipeline de l’équipe</h3>
+          <p class="mb-0 mt-1 text-xs text-slate-500 dark:text-slate-400">Choisissez un membre comme point de départ et basculez entre le graphe des tâches et leur chronologie.</p>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Tâche *</label>
-          <input type="text" id="wTitle" placeholder="Ex: Revue design" required class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+        <label class="mb-3 grid max-w-sm gap-1 text-xs font-semibold">
+          Membre de départ
+          <select id="teamPipelineMemberSelect" class="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"></select>
+        </label>
+        <div role="tablist" aria-label="Vues du pipeline" class="mb-3 flex gap-2">
+          <button type="button" id="teamPipelineGraphTab" role="tab" aria-selected="true" aria-controls="teamPipelineGraphView" data-pipeline-view="graph" class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Graphe</button>
+          <button type="button" id="teamPipelineTimelineTab" role="tab" aria-selected="false" aria-controls="teamPipelineTimelineView" data-pipeline-view="timeline" tabindex="-1" class="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700">Chronologie</button>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Membres affectés</label>
-          <select id="wMember" multiple size="3" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700"></select>
-          <p class="mt-1 text-[10px] text-slate-500">Ctrl (ou Cmd) + clic pour sélectionner plusieurs membres.</p>
+        <div id="teamPipelineBoard" class="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_18rem]">
+          <div id="teamPipelineGraphView" role="tabpanel" aria-labelledby="teamPipelineGraphTab" class="min-w-0">
+            <section class="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900" aria-label="Graphe interactif des tâches">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2 dark:border-slate-700">
+                <div class="flex flex-wrap items-center gap-3 text-[10px] text-slate-600 dark:text-slate-300" aria-label="Légende">
+                  <span class="inline-flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-full bg-amber-500"></i>Brouillon</span>
+                  <span class="inline-flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-full bg-sky-600"></i>En cours</span>
+                  <span class="inline-flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-full bg-emerald-600"></i>Terminée</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" id="teamPipelineRotateBtn" class="h-8 rounded-lg border border-slate-300 px-2 text-[10px] font-semibold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800" aria-label="Faire tourner le graphe sur 360 degrés">↻ Rotation 360°</button>
+                  <button type="button" data-pipeline-zoom="out" class="grid h-8 w-8 place-items-center rounded-lg border border-slate-300 text-sm font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800" aria-label="Réduire le graphe">−</button>
+                  <button type="button" data-pipeline-zoom="reset" class="h-8 rounded-lg border border-slate-300 px-2 text-[10px] font-semibold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800" aria-label="Réinitialiser le zoom">Réinitialiser</button>
+                  <button type="button" data-pipeline-zoom="in" class="grid h-8 w-8 place-items-center rounded-lg border border-slate-300 text-sm font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800" aria-label="Agrandir le graphe">+</button>
+                </div>
+              </div>
+              <div class="max-h-[70vh] min-h-[26rem] overflow-auto">
+                <svg id="teamPipelineGraph" class="h-[38rem] min-w-[38rem] w-full" viewBox="0 0 760 600" role="group" aria-label="Membre relié à ses tâches"></svg>
+              </div>
+            </section>
+          </div>
+          <div id="teamPipelineTimelineView" role="tabpanel" aria-labelledby="teamPipelineTimelineTab" class="hidden min-w-0">
+            <section class="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900" aria-label="Chronologie des tâches">
+              <p class="m-0 border-b border-slate-200 px-3 py-2 text-[10px] text-slate-500 dark:border-slate-700 dark:text-slate-400">Les courbes fléchées relient automatiquement les tâches dans l’ordre des dates. La date planifiée indique le début et l’échéance indique la fin; les tâches sans date fixe sont listées sous la chronologie.</p>
+              <div class="max-h-[70vh] min-h-64 overflow-auto">
+                <svg id="teamPipelineTimeline" class="block h-auto max-w-none" viewBox="0 0 1000 300" role="group" aria-label="Chronologie des tâches du membre"></svg>
+              </div>
+              <div id="teamPipelineUndated" class="border-t border-slate-200 p-3 dark:border-slate-700"></div>
+            </section>
+          </div>
+          <aside id="teamPipelineDetails" class="min-h-48 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900" aria-label="Détails du nœud sélectionné"></aside>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Jour</label>
-          <select id="wDay" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
-            <option value="Lun">Lun</option>
-            <option value="Mar">Mar</option>
-            <option value="Mer">Mer</option>
-            <option value="Jeu">Jeu</option>
-            <option value="Ven">Ven</option>
-            <option value="Sam">Sam</option>
-            <option value="Dim">Dim</option>
-          </select>
+      </div>
+
+      <div id="taskManagementPanel" data-week-panel="tasks" role="region" aria-label="Création et liste des tâches">
+      <details id="createWeekTaskDisclosure" class="mb-5 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-2 dark:border-indigo-900 dark:bg-indigo-950/20">
+      <summary class="cursor-pointer list-none rounded-xl bg-indigo-600 px-4 py-2.5 text-center text-xs font-bold text-white shadow-sm transition hover:bg-indigo-500">+ Créer une tâche</summary>
+      <form id="createWeekTaskForm" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+        <div class="mb-4 flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 class="m-0 text-sm font-extrabold">Créer une tâche</h3>
+            <p class="mb-0 mt-1 text-xs text-slate-500 dark:text-slate-400">Définissez son contenu, son responsable et son échéance. Elle sera créée en brouillon.</p>
+          </div>
+          <span class="rounded-full bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">NOUVELLE TÂCHE</span>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Heure précise</label>
-          <input type="time" id="wTime" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+
+        <details id="taskBotAssistant" class="mb-4 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 dark:border-indigo-900 dark:bg-indigo-950/30">
+          <summary class="cursor-pointer text-xs font-bold">🤖 Créer à partir d’un message</summary>
+          <div class="mt-3 grid gap-2">
+            <p class="m-0 text-[11px] text-slate-600 dark:text-slate-300">Collez un compte-rendu ou un message. L’assistant propose une tâche par action. Vérifiez les titres, détails et affectations avant de créer les brouillons.</p>
+            <label for="taskBotMessage" class="sr-only">Message à découper en tâches</label>
+            <textarea id="taskBotMessage" rows="3" maxlength="4000" placeholder="@Prénom : vérifier le serveur puis @{Nom complet} : préparer le rapport" class="w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"></textarea>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="taskBotAnalyzeBtn" class="rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-500">Analyser le message</button>
+              <p id="taskBotFeedback" class="m-0 text-[11px] text-slate-600 dark:text-slate-300" aria-live="polite"></p>
+            </div>
+            <ol id="taskBotPreview" class="hidden m-0 list-decimal gap-2 pl-5 text-xs grid"></ol>
+          </div>
+        </details>
+
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-12">
+          <section aria-labelledby="taskInformationHeading" class="rounded-xl border border-slate-200 p-3 dark:border-slate-700 xl:col-span-7">
+            <h4 id="taskInformationHeading" class="mb-3 text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">Informations et affectation</h4>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Projet
+                <input type="text" id="wProject" value="Projet Principal" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800" />
+              </label>
+              <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Titre de la tâche
+                <input type="text" id="wTitle" maxlength="500" placeholder="Ex. Préparer la revue de conception" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800" />
+              </label>
+              <div id="weekTaskDetailsField" class="sm:col-span-2">
+                <label for="wDetails" class="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Description et résultat attendu <span class="font-normal text-slate-400">(facultatif)</span></label>
+                <textarea id="wDetails" rows="3" maxlength="4000" placeholder="Ajoutez le contexte, les étapes ou le résultat attendu…" class="w-full resize-y rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"></textarea>
+              </div>
+              <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300 sm:col-span-2">
+                Membres affectés
+                <select id="wMember" multiple size="3" aria-label="Membres affectés à la tâche" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"></select>
+                <span class="text-[10px] font-normal text-slate-500">Maintenez Ctrl (Windows) ou Cmd (Mac) pour sélectionner plusieurs membres.</span>
+              </label>
+            </div>
+          </section>
+
+          <section aria-labelledby="taskPlanningHeading" class="rounded-xl border border-slate-200 p-3 dark:border-slate-700 xl:col-span-5">
+            <h4 id="taskPlanningHeading" class="mb-3 text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">Planification et échéance</h4>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Jour de répétition
+                <select id="wDay" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800">
+                  <option value="Lun">Lundi</option>
+                  <option value="Mar">Mardi</option>
+                  <option value="Mer">Mercredi</option>
+                  <option value="Jeu">Jeudi</option>
+                  <option value="Ven">Vendredi</option>
+                  <option value="Sam">Samedi</option>
+                  <option value="Dim">Dimanche</option>
+                </select>
+              </label>
+              <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Date ponctuelle <span class="font-normal text-slate-400">(facultative)</span>
+                <input type="date" id="wDate" title="Une date précise crée une tâche ponctuelle; laissez vide pour répéter chaque semaine." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800" />
+              </label>
+              <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Date limite <span class="font-normal text-slate-400">(facultative)</span>
+                <input type="date" id="wDueDate" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800" />
+              </label>
+              <label class="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Heure <span class="font-normal text-slate-400">(facultative)</span>
+                <input type="time" id="wTime" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800" />
+              </label>
+              <label class="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300 sm:col-span-2">
+                <input type="checkbox" id="wReminder" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                Activer le rappel animé à l’heure prévue
+              </label>
+            </div>
+          </section>
         </div>
-        <div class="flex items-end">
-          <button type="submit" class="w-full px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">
-            + Ajouter
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-700">
+          <p class="m-0 text-[11px] text-slate-500 dark:text-slate-400">Le brouillon pourra être vérifié avant son déploiement.</p>
+          <button type="submit" id="weekTaskSubmitBtn" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+            Créer un brouillon
           </button>
         </div>
       </form>
+      </details>
 
       <div id="weekTasksList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <section data-section="chat" class="hidden cartoon-box bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold">Discussion de l’équipe</h2>
+          <p class="m-0 text-xs text-slate-500 dark:text-slate-400">Un espace privé pour l’équipe. Les messages expirent après 24 heures.</p>
+        </div>
+      </div>
+      <div id="chatMountPoint" class="hidden" aria-hidden="true"></div>
+      <div id="chatAccessGate" class="mb-4 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 dark:border-indigo-900 dark:bg-indigo-950/30">
+        <p id="chatAccessMessage" class="mb-3 text-sm font-semibold">Vérification de l’accès…</p>
+        <form id="chatPinSetupForm" class="hidden max-w-md grid gap-2">
+          <label class="grid gap-1 text-xs font-semibold">Créer un PIN personnel (6 à 8 chiffres)
+            <input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6,8}" minlength="6" maxlength="8" autocomplete="new-password" required class="rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900" />
+          </label>
+          <label class="grid gap-1 text-xs font-semibold">Confirmer le PIN
+            <input name="confirmPin" type="password" inputmode="numeric" pattern="[0-9]{6,8}" minlength="6" maxlength="8" autocomplete="new-password" required class="rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900" />
+          </label>
+          <button type="submit" class="justify-self-start rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Enregistrer mon PIN</button>
+        </form>
+        <form id="chatPinUnlockForm" class="hidden max-w-md items-end gap-2 sm:flex-row">
+          <label class="grid flex-1 gap-1 text-xs font-semibold">Votre PIN
+            <input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6,8}" minlength="6" maxlength="8" autocomplete="current-password" required class="rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900" />
+          </label>
+          <button type="submit" class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Accéder à la discussion</button>
+        </form>
+      </div>
+      <div id="chatWorkspace" data-chat-theme="classic" class="hidden">
+        <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
+          <div id="chatNotificationPopover" class="relative">
+            <button type="button" id="chatNotificationToggle" aria-expanded="false" aria-controls="chatNotificationPanel" aria-label="Ouvrir les notifications" class="relative inline-flex h-9 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+              Notifications
+              <span id="chatNotificationCount" class="hidden min-w-5 rounded-full bg-rose-600 px-1.5 py-0.5 text-center text-[10px] font-bold text-white">0</span>
+            </button>
+            <div id="chatNotificationPanel" hidden class="absolute right-0 top-11 z-30 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+              <div class="flex items-center justify-between border-b border-slate-200 px-3 py-2.5 dark:border-slate-700">
+                <strong class="text-xs">Notifications du chat</strong>
+                <button type="button" id="chatMarkAllReadBtn" class="rounded-lg px-2 py-1 text-[10px] font-semibold text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-950">Tout marquer comme lu</button>
+              </div>
+              <div id="chatNotificationList" class="chat-scroll-area max-h-80 overflow-y-auto" aria-live="polite">
+                <p class="p-4 text-center text-xs text-slate-500">Aucune notification non lue.</p>
+              </div>
+            </div>
+          </div>
+          <button type="button" id="chatNotificationPermissionBtn" class="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+            <span id="chatNotificationPermissionLabel">Notifications navigateur</span>
+          </button>
+          <details id="chatThemeMenu" class="relative">
+            <summary class="inline-flex h-9 cursor-pointer list-none items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.4-3.4 1.8 1.8 0 0 1 1.3-3.1H18a3 3 0 0 0 3-3c0-4.7-4-8.5-9-8.5Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 10h.01M10 6.8h.01M15 7.5h.01M17.5 10.5h.01" /></svg>
+              Apparence
+            </summary>
+            <div class="chat-theme-options absolute right-0 top-11 z-30 rounded-xl border border-slate-200 bg-white text-slate-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+              <button type="button" data-chat-theme-option="classic" aria-pressed="true"><span class="chat-theme-swatch" style="background:linear-gradient(135deg,#e2e8f0,#6366f1)"></span>Classique</button>
+              <button type="button" data-chat-theme-option="ocean" aria-pressed="false"><span class="chat-theme-swatch" style="background:linear-gradient(135deg,#bae6fd,#0891b2)"></span>Océan</button>
+              <button type="button" data-chat-theme-option="lavender" aria-pressed="false"><span class="chat-theme-swatch" style="background:linear-gradient(135deg,#e9d5ff,#a855f7)"></span>Lavande</button>
+              <button type="button" data-chat-theme-option="forest" aria-pressed="false"><span class="chat-theme-swatch" style="background:linear-gradient(135deg,#bbf7d0,#10b981)"></span>Forêt</button>
+              <button type="button" data-chat-theme-option="midnight" aria-pressed="false"><span class="chat-theme-swatch" style="background:linear-gradient(135deg,#cbd5e1,#334155)"></span>Minuit</button>
+              <label class="chat-density-control">Densité des messages
+                <select id="chatDensitySelect">
+                  <option value="compact">Compacte</option>
+                  <option value="comfortable">Confortable</option>
+                </select>
+              </label>
+            </div>
+          </details>
+          <details class="relative">
+            <summary class="inline-flex h-9 cursor-pointer list-none items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2" /><path stroke-linecap="round" stroke-linejoin="round" d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg>
+              PIN
+            </summary>
+            <form id="chatPinChangeForm" class="mt-2 grid max-w-md gap-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+              <label class="grid gap-1 text-[11px] font-semibold">PIN actuel
+                <input name="currentPin" type="password" inputmode="numeric" pattern="[0-9]{6,8}" minlength="6" maxlength="8" autocomplete="current-password" required class="rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900" />
+              </label>
+              <label class="grid gap-1 text-[11px] font-semibold">Nouveau PIN
+                <input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6,8}" minlength="6" maxlength="8" autocomplete="new-password" required class="rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900" />
+              </label>
+              <label class="grid gap-1 text-[11px] font-semibold">Confirmer le nouveau PIN
+                <input name="confirmPin" type="password" inputmode="numeric" pattern="[0-9]{6,8}" minlength="6" maxlength="8" autocomplete="new-password" required class="rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900" />
+              </label>
+              <button type="submit" class="justify-self-start rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Changer le PIN</button>
+            </form>
+          </details>
+        </div>
+        <div class="grid min-h-[32rem] gap-4 lg:grid-cols-[230px_minmax(0,1fr)]">
+          <aside class="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <div class="mb-3 flex items-center justify-between px-1">
+              <h3 class="m-0 text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Conversations</h3>
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h7m-9 8 2.5-3H18a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v11a3 3 0 0 0 2 2.8Z" /></svg>
+            </div>
+            <button type="button" id="chatGeneralRoomBtn" data-chat-room="general" aria-pressed="true" class="mb-4 flex w-full items-center gap-2 rounded-xl bg-indigo-600 px-3 py-2.5 text-left text-xs font-bold text-white shadow-sm transition">
+              <span class="grid h-7 w-7 place-items-center rounded-lg bg-white/15 text-base">#</span>
+              <span class="min-w-0 flex-1">Salon général</span>
+              <span id="chatGeneralUnread" class="hidden rounded-full bg-rose-600 px-1.5 py-0.5 text-[9px] text-white">0</span>
+            </button>
+            <h3 class="mb-2 px-1 text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Messages privés</h3>
+            <div id="chatContactList" class="chat-scroll-area grid gap-1" aria-label="Membres disponibles pour une discussion privée"></div>
+          </aside>
+          <div id="chatConversationPanel" class="flex min-h-[32rem] min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <div class="flex items-center gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+              <span id="chatRoomAvatar" class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-indigo-100 text-lg font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-200">#</span>
+              <div class="min-w-0">
+                <h3 id="chatRoomHeading" class="m-0 truncate text-sm font-bold">Salon général</h3>
+                <p id="chatRoomSubtitle" class="m-0 text-[10px] text-slate-500 dark:text-slate-400">Espace partagé de l’équipe</p>
+              </div>
+            </div>
+            <div id="chatMessages" data-chat-density="compact" role="log" aria-live="polite" aria-label="Messages de la conversation" class="chat-scroll-area flex-1 space-y-3 overflow-y-auto p-4"></div>
+            <form id="chatMessageForm" class="border-t border-slate-200 bg-white/90 p-3 dark:border-slate-700 dark:bg-slate-900/90">
+              <label for="chatMessageInput" class="sr-only">Votre message</label>
+              <textarea id="chatMessageInput" maxlength="2000" rows="3" placeholder="Écrire un message…" class="w-full resize-y rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"></textarea>
+              <div id="chatImagePreview" class="hidden my-2 flex items-center gap-3 rounded-xl border border-slate-200 p-2 dark:border-slate-700">
+                <img id="chatImagePreviewImage" alt="Aperçu de la photo à envoyer" class="h-16 w-16 rounded-lg object-cover" />
+                <span class="min-w-0 flex-1 text-xs font-semibold">Photo prête à être envoyée</span>
+                <button type="button" id="chatImageRemoveBtn" aria-label="Retirer la photo jointe" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-300 hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="m6 6 12 12M18 6 6 18" /></svg>
+                </button>
+              </div>
+              <div id="chatEmojiPicker" class="my-2 hidden rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900" role="dialog" aria-label="Sélecteur d’emojis">
+                <div class="mb-2 flex items-center gap-2">
+                  <label for="chatEmojiSearch" class="sr-only">Rechercher un emoji</label>
+                  <input id="chatEmojiSearch" type="search" autocomplete="off" placeholder="Rechercher par emoji ou code Unicode…" class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-800" />
+                  <button type="button" id="chatEmojiClose" aria-label="Fermer le sélecteur d’emojis" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-slate-300 dark:border-slate-700">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="m6 6 12 12M18 6 6 18" /></svg>
+                  </button>
+                </div>
+                <div id="chatEmojiCategories" class="mb-2 flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label="Catégories d’emojis">
+                  <button type="button" class="chat-emoji-category shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-bold" data-chat-emoji-category="all" role="tab" aria-selected="true">Tous</button>
+                  <button type="button" class="chat-emoji-category shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-bold" data-chat-emoji-category="faces" role="tab" aria-selected="false">Visages</button>
+                  <button type="button" class="chat-emoji-category shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-bold" data-chat-emoji-category="people" role="tab" aria-selected="false">Personnes</button>
+                  <button type="button" class="chat-emoji-category shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-bold" data-chat-emoji-category="nature" role="tab" aria-selected="false">Nature</button>
+                  <button type="button" class="chat-emoji-category shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-bold" data-chat-emoji-category="food" role="tab" aria-selected="false">Nourriture</button>
+                  <button type="button" class="chat-emoji-category shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-bold" data-chat-emoji-category="travel" role="tab" aria-selected="false">Voyages</button>
+                  <button type="button" class="chat-emoji-category shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-bold" data-chat-emoji-category="activities" role="tab" aria-selected="false">Activités</button>
+                  <button type="button" class="chat-emoji-category shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-bold" data-chat-emoji-category="objects" role="tab" aria-selected="false">Objets</button>
+                  <button type="button" class="chat-emoji-category shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-bold" data-chat-emoji-category="symbols" role="tab" aria-selected="false">Symboles</button>
+                  <button type="button" class="chat-emoji-category shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-bold" data-chat-emoji-category="flags" role="tab" aria-selected="false">Drapeaux</button>
+                </div>
+                <div id="chatEmojiGrid" class="grid grid-cols-7 justify-items-center gap-0.5 sm:grid-cols-10" aria-label="Emojis disponibles"></div>
+                <button type="button" id="chatEmojiLoadMore" class="mt-2 hidden w-full rounded-lg border border-slate-300 px-3 py-2 text-[10px] font-semibold dark:border-slate-700">Afficher plus d’emojis</button>
+                <p id="chatEmojiResultsLabel" class="mb-0 mt-1 text-[9px] text-slate-500" aria-live="polite"></p>
+              </div>
+              <div class="mt-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] text-slate-500">2000 caractères maximum</span>
+                  <button type="button" id="chatEmojiToggle" aria-expanded="false" class="rounded-lg border border-slate-300 px-2 py-1 text-sm dark:border-slate-700" aria-label="Afficher les emojis">😊</button>
+                  <input id="chatImageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Choisir une photo à envoyer" class="sr-only" />
+                  <button type="button" id="chatImageAttachBtn" aria-label="Joindre une photo" title="Joindre une photo" class="grid h-8 w-8 place-items-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="8.5" cy="9" r="1.5" /><path stroke-linecap="round" stroke-linejoin="round" d="m21 15-5-5L5 20" /></svg>
+                  </button>
+                </div>
+                <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white">Envoyer</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- PAGE 4 : HISTORIQUE -->
     <section data-section="history" class="hidden cartoon-box bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
       <div class="flex items-center justify-between gap-2 mb-3">
         <div>
-          <h2 class="text-base font-bold">Historique des rappels, statuts &amp; restauration</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Journal des rappels, annonces et changements de statut des tâches.</p>
+          <h2 class="text-base font-bold">Historique et analyse d’activité</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Suivez les tâches, les changements de statut et les échéances.</p>
         </div>
         <div class="flex flex-wrap gap-2">
-        <a id="exportAllHistory" href="/api/history/export.csv" class="rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white">Exporter tout (CSV)</a>
-        <button type="button" id="clearHistBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">
-          Vider
+        <a id="exportAllHistory" href="/api/history/export.csv" class="rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white">Exporter les statuts (CSV)</a>
+        <button type="button" id="clearHistBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white">
+          Tout supprimer définitivement
         </button>
         </div>
       </div>
@@ -616,16 +1810,55 @@
             <input id="reportMonth" type="month" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900" />
           </label>
           <button type="button" id="loadMonthlyReportBtn" class="rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Analyser</button>
-          <a id="exportMonthlyHistory" href="/api/history/export.csv" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold dark:border-slate-700 dark:bg-slate-900">Exporter ce mois (CSV)</a>
+          <a id="exportMonthlyHistory" href="/api/history/export.csv" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold dark:border-slate-700 dark:bg-slate-900">Exporter les statuts du mois (CSV)</a>
         </div>
         <div id="monthlySummary" class="grid gap-2" aria-live="polite"></div>
+        <section class="mt-5 border-t border-slate-200 pt-4 dark:border-slate-700" aria-labelledby="analyticsTasksHeading">
+          <div class="mb-3">
+            <h3 id="analyticsTasksHeading" class="mb-1 text-sm font-extrabold">Vue opérationnelle des tâches</h3>
+            <p class="m-0 text-[11px] text-slate-500 dark:text-slate-400">État actuel des tâches accessibles, indépendamment du mois sélectionné.</p>
+          </div>
+          <div id="analyticsTaskStats" class="grid gap-2"></div>
+          <div id="analyticsTaskFilters" class="my-3 flex flex-wrap gap-1.5" role="group" aria-label="Filtrer les tâches de l’analyse"></div>
+          <div class="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <label class="sr-only" for="analyticsTaskSearch">Rechercher une tâche, un projet ou un membre</label>
+            <input id="analyticsTaskSearch" type="search" placeholder="Rechercher une tâche, un projet ou un membre…" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900" />
+            <label class="sr-only" for="analyticsMemberFilter">Filtrer par membre</label>
+            <select id="analyticsMemberFilter" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900">
+              <option value="all">Tous les membres</option>
+            </select>
+          </div>
+          <div id="analyticsTaskList" class="grid max-h-[34rem] gap-2 overflow-y-auto pr-1" aria-live="polite"></div>
+        </section>
       </div>
       <div id="historyEntries" class="flex flex-col gap-2"></div>
+      <div id="historyPagination" class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+        <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+          Événements par page
+          <select id="historyPageSize" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+            <option value="10">10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+          </select>
+        </label>
+        <div class="flex items-center gap-2">
+          <button type="button" id="historyPreviousBtn" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900">← Précédent</button>
+          <span id="historyPaginationStatus" class="min-w-36 text-center text-xs text-slate-600 dark:text-slate-300" aria-live="polite"></span>
+          <button type="button" id="historyNextBtn" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900">Suivant →</button>
+        </div>
+      </div>
     </section>
 
     <section data-section="account" class="hidden cartoon-box bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
       <h2 class="text-base font-bold">Mon compte et mon historique personnel</h2>
       <p class="mb-4 text-xs text-slate-500 dark:text-slate-400">Modifiez votre profil et consultez vos changements de profil et l'historique des tâches auxquelles vous participez.</p>
+      <div class="mb-4 flex max-w-3xl items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
+        <div id="accountAvatarPreview" class="grid h-20 w-20 shrink-0 place-items-center" aria-live="polite"></div>
+        <div class="min-w-0">
+          <h3 id="accountAvatarPreviewName" class="m-0 truncate text-sm font-bold">Aperçu de l’avatar</h3>
+          <p class="mb-0 mt-1 text-xs text-slate-500 dark:text-slate-400">Cet avatar apparaît aussi dans l’en-tête et sur la scène.</p>
+        </div>
+      </div>
       <form id="accountProfileForm" class="mb-6 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
         <label class="grid gap-1 text-xs font-semibold">Nom affiché
           <input name="displayName" maxlength="120" required class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
@@ -633,11 +1866,18 @@
         <label class="grid gap-1 text-xs font-semibold">Adresse e-mail (non modifiable)
           <input name="email" type="email" readonly class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 opacity-70 dark:border-slate-700 dark:bg-slate-800" />
         </label>
+        <label class="grid gap-1 text-xs font-semibold">Adresse IPv4 de l'appareil (présence)
+          <input name="presenceIp" type="text" inputmode="decimal" maxlength="15" placeholder="192.168.1.25" autocomplete="off" class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
+          <span class="font-normal text-slate-500">Adresse privée fixe/réservée. Le serveur vérifie le ping ICMP; le pare-feu de l'appareil doit l'autoriser.</span>
+        </label>
         <label class="grid gap-1 text-xs font-semibold">Nom du profil membre
           <input name="name" maxlength="120" required class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
         </label>
         <label class="grid gap-1 text-xs font-semibold">Équipe / fonction
           <input name="team" maxlength="160" class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
+        </label>
+        <label class="grid gap-1 text-xs font-semibold">Couleur de l'équipe
+          <input name="color" type="color" class="h-10 rounded-xl border border-slate-300 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800" />
         </label>
         <label class="grid gap-1 text-xs font-semibold">Poste fixe dans le bureau IT
           <select name="workspaceStation" class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
@@ -648,7 +1888,7 @@
             <option value="trainee">Formation</option>
           </select>
         </label>
-        <p class="sm:col-span-2 -mt-2 text-[11px] text-slate-500 dark:text-slate-400">Le poste est proposé depuis votre fonction et fixe l'emplacement de votre avatar. Changez votre fonction ou choisissez un autre poste pour le déplacer.</p>
+        <p class="sm:col-span-2 -mt-2 text-[11px] text-slate-500 dark:text-slate-400">Le poste est proposé selon votre fonction. Vous pouvez déplacer votre avatar directement sur la scène et choisir son activité.</p>
         <label class="grid gap-1 text-xs font-semibold">Nom de l'espace / table
           <input name="tableName" maxlength="120" class="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
         </label>
@@ -681,13 +1921,125 @@
         </label>
         <button type="submit" class="justify-self-start rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white">Enregistrer mon profil</button>
       </form>
+      <section class="mb-6 max-w-3xl rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900 dark:bg-indigo-950/30" aria-labelledby="notesNotificationTitle">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div class="flex min-w-0 items-start gap-3">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+            </span>
+            <div class="min-w-0">
+              <h3 id="notesNotificationTitle" class="m-0 text-sm font-bold">Notifications des rappels de notes</h3>
+              <p class="mb-0 mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">Choisissez une date et une heure dans chaque note. Les rappels s’affichent dans l’application; activez les notifications navigateur pour les recevoir lorsque l’onglet est en arrière-plan. Le navigateur doit rester ouvert.</p>
+              <p id="notesNotificationStatus" class="mb-0 mt-2 text-xs font-semibold" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+          <div class="flex shrink-0 flex-wrap gap-2 sm:justify-end">
+            <button type="button" id="notesNotificationToggleBtn" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-indigo-300 bg-white px-3 py-2 text-xs font-bold text-indigo-800 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-200 dark:hover:bg-indigo-950">Activer les notifications</button>
+            <button type="button" id="notesNotificationTestBtn" class="hidden inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">Tester</button>
+          </div>
+        </div>
+      </section>
       <h3 class="mb-2 text-sm font-bold">Activité personnelle</h3>
+      <div id="accountHistoryPagination" class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+        <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+          Activités par page
+          <select id="accountHistoryPageSize" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+            <option value="10">10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+          </select>
+        </label>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="accountHistoryPreviousBtn" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900">← Précédent</button>
+          <span id="accountHistoryPaginationStatus" class="min-w-36 text-center text-xs text-slate-600 dark:text-slate-300" aria-live="polite"></span>
+          <button type="button" id="accountHistoryNextBtn" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900">Suivant →</button>
+        </div>
+      </div>
       <div id="accountHistoryEntries" class="flex flex-col gap-2" aria-live="polite"></div>
     </section>
 
   </main>
 
-  <div id="toastStack" class="fixed right-4 bottom-4 z-50 flex flex-col gap-2"></div>
+  <div id="floatingChatHost" class="fixed bottom-4 right-4 z-30 hidden w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900" role="dialog" aria-modal="false" aria-labelledby="floatingChatTitle">
+    <div class="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
+      <div class="flex min-w-0 items-center gap-3">
+        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-200">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h7m-9 8 2.5-3H18a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v11a3 3 0 0 0 2 2.8Z" /></svg>
+        </span>
+        <div class="min-w-0">
+          <h2 id="floatingChatTitle" class="m-0 truncate text-sm font-bold">Discussion de l’équipe</h2>
+          <p class="m-0 text-[10px] text-slate-500 dark:text-slate-400">Accès protégé par votre code PIN</p>
+        </div>
+      </div>
+      <div class="flex shrink-0 items-center gap-1">
+        <button type="button" id="floatingChatOpenPageBtn" title="Ouvrir la discussion en pleine page" aria-label="Ouvrir la discussion en pleine page" class="grid h-9 w-9 place-items-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6m-11 5L20 4M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5" /></svg>
+        </button>
+        <button type="button" id="floatingChatCloseBtn" title="Réduire la discussion vers la bulle" aria-label="Réduire la discussion vers la bulle" class="grid h-9 w-9 place-items-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+    </div>
+    <div id="floatingChatContent" class="min-h-0 flex-1 overflow-hidden p-3"></div>
+  </div>
+  <button type="button" id="floatingChatLauncher" aria-expanded="false" aria-controls="floatingChatHost" aria-label="Ouvrir la discussion flottante" class="hidden fixed bottom-6 right-6 z-40 grid h-14 w-14 place-items-center rounded-full bg-indigo-600 text-white shadow-xl transition hover:scale-105 hover:bg-indigo-500 focus-visible:outline focus-visible:outline-4 focus-visible:outline-indigo-300">
+    <svg aria-hidden="true" viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h7m-9 8 2.5-3H18a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v11a3 3 0 0 0 2 2.8Z" /></svg>
+    <span id="floatingChatUnreadBadge" class="absolute -right-1 -top-1 hidden min-w-5 rounded-full bg-rose-600 px-1.5 py-0.5 text-center text-[10px] font-bold text-white">0</span>
+  </button>
+  <aside id="floatingNotesPanel" class="hidden fixed bottom-24 left-4 z-[70] w-[min(28rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900" role="dialog" aria-modal="false" aria-labelledby="floatingNotesTitle">
+    <div class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+      <div>
+        <h2 id="floatingNotesTitle" class="m-0 text-sm font-bold">Bloc-notes de l’équipe</h2>
+        <p class="m-0 text-[10px] text-slate-500 dark:text-slate-400">Privé par défaut · partage facultatif</p>
+      </div>
+      <button type="button" id="floatingNotesCloseBtn" aria-label="Fermer le bloc-notes" class="grid h-9 w-9 place-items-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">✕</button>
+    </div>
+    <form id="teamNoteForm" class="grid shrink-0 gap-2 border-b border-slate-200 p-3 dark:border-slate-700">
+      <label class="grid gap-1 text-[11px] font-semibold">Titre
+        <input id="teamNoteTitle" required maxlength="120" placeholder="Ex. Préparer la réunion" class="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-800" />
+      </label>
+      <label class="grid gap-1 text-[11px] font-semibold">Note
+        <textarea id="teamNoteContent" maxlength="5000" rows="3" placeholder="Écrivez une note…" class="resize-y rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"></textarea>
+      </label>
+      <label class="grid gap-1 text-[11px] font-semibold">Me rappeler le
+        <input id="teamNoteReminder" type="datetime-local" class="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-800" />
+      </label>
+      <label class="flex items-center gap-2 text-[11px] font-semibold">
+        <input id="teamNoteShared" type="checkbox" />
+        Partager avec toute l’équipe
+      </label>
+      <div class="flex flex-wrap gap-2">
+        <button id="teamNoteSubmitBtn" type="submit" class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white">+ Ajouter la note</button>
+        <button id="teamNoteCancelBtn" type="button" class="hidden rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold dark:border-slate-700">Annuler</button>
+      </div>
+    </form>
+    <div class="shrink-0 px-3 pt-3">
+      <label for="teamNotesSearch" class="sr-only">Rechercher dans les notes</label>
+      <input id="teamNotesSearch" type="search" placeholder="Rechercher dans les notes…" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-800" />
+    </div>
+    <div id="teamNotesList" class="grid gap-2 p-3" role="list" aria-label="Mes notes et notes partagées" aria-live="polite">
+      <p class="m-0 text-center text-xs text-slate-500">Chargement des notes…</p>
+    </div>
+  </aside>
+  <button type="button" id="floatingNotesLauncher" aria-expanded="false" aria-controls="floatingNotesPanel" aria-label="Ouvrir le bloc-notes de l’équipe" title="Bloc-notes" class="hidden fixed bottom-6 left-6 z-40 grid h-14 w-14 place-items-center rounded-full bg-emerald-600 text-white shadow-xl transition hover:scale-105 hover:bg-emerald-500 focus-visible:outline focus-visible:outline-4 focus-visible:outline-emerald-300">
+    <svg aria-hidden="true" viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M7 4h8l4 4v12H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M14 4v5h5M9 13h7M9 17h7" /></svg>
+  </button>
+  <button type="button" id="compactViewExitBtn" class="hidden fixed bottom-4 right-4 z-[80] rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-xl" aria-label="Afficher l'interface complète">
+    Afficher l'interface complète
+  </button>
+  <div id="taskDetailsModal" class="hidden fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-labelledby="taskDetailsTitle">
+    <div class="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <h2 id="taskDetailsTitle" class="m-0 break-words text-base font-bold">Détails de la tâche</h2>
+          <p id="taskDetailsMeta" class="mb-0 mt-1 text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <button type="button" id="taskDetailsCloseBtn" aria-label="Fermer les détails" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <div id="taskDetailsContent" class="mt-4 whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3 text-sm leading-relaxed text-slate-700 dark:bg-slate-800 dark:text-slate-200"></div>
+    </div>
+  </div>
+  <div id="toastStack" class="fixed right-4 bottom-4 z-[120] flex max-w-[min(26rem,calc(100vw-2rem))] flex-col gap-2" aria-live="polite" aria-relevant="additions"></div>
   <script src="/app.js"></script>
 </body>
 </html>
